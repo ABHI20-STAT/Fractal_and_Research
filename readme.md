@@ -59,63 +59,74 @@ $$
 f_c(z) = z^d + c, \qquad z, c \in \mathbb{C}.
 $$
 
-Each polynomial $f_c$ has a single finite critical point at $z = 0$ (of multiplicity $d - 1$), whose forward trajectory $\{f_c^n(0)\}_{n \ge 0}$ is the **critical orbit**.
+Each polynomial $f_c$ has a single finite critical point at $z = 0$ (of multiplicity $d - 1$), whose forward trajectory $\lbrace f_c^n(0) \rbrace_{n \ge 0}$ is the **critical orbit**.
 
-* **Dynamical Plane ($z$-plane):** For a fixed $c \in \mathbb{C}$, the **Filled Julia set** $K_c$ and **Julia set** $J_c$ are:
+**Dynamical Plane** ($z$-plane): For a fixed $c \in \mathbb{C}$, the **Filled Julia set** $K_c$ and **Julia set** $J_c$ are defined by:
 
-  $$
-  K_c = \left\{ z \in \mathbb{C} : \sup_{n \ge 0} |f_c^n(z)| < \infty \right\}, \qquad J_c = \partial K_c.
-  $$
-* **Parameter Plane ($c$-plane):** The **Multibrot set** $M_d$ (the **Mandelbrot set** $M = M_2$ when $d = 2$) is the set of parameters with bounded critical orbit:
+$$
+K_c = \left\lbrace z \in \mathbb{C} : \sup_{n \ge 0} \lvert f_c^n(z) \rvert < \infty \right\rbrace, \qquad J_c = \partial K_c.
+$$
 
-  $$
-  M_d = \left\{ c \in \mathbb{C} : \sup_{n \ge 0} |f_c^n(0)| < \infty \right\}.
-  $$
-* **Fatou–Julia Dichotomy Theorem:** $M_d$ is the **connectedness locus** of the family $f_c$:
-  * $c \in M_d \iff K_c$ and $J_c$ are **connected**.
-  * $c \notin M_d \iff K_c = J_c$ is **totally disconnected** (a Cantor set / *Cantor dust*).
+**Parameter Plane** ($c$-plane): The **Multibrot set** $M_d$ (the **Mandelbrot set** $M = M_2$ when $d = 2$) is the set of parameters with bounded critical orbit:
 
-1. **Main Cardioid (Period-1 Hyperbolic Component):**\
-   Parameters for which $f_c$ has an attracting fixed point $z_0$ with multiplier $\mu = f_c'(z_0) = 2z_0$, $|\mu| < 1$. Eliminating $z_0 = \mu/2$ from $z_0^2 + c = z_0$ gives the exact cardioid boundary:
+$$
+M_d = \left\lbrace c \in \mathbb{C} : \sup_{n \ge 0} \lvert f_c^n(0) \rvert < \infty \right\rbrace.
+$$
 
-   $$
-   c(\mu) = \frac{\mu}{2} - \frac{\mu^2}{4}, \qquad \mu = e^{2\pi i \theta} \in S^1.
-   $$
+**Fatou–Julia Dichotomy Theorem:** $M_d$ is precisely the **connectedness locus** of the family $f_c$:
 
-   Algebraic interior membership test for $c = x + iy$:
+* $c \in M_d \iff K_c$ and $J_c$ are **connected**.
+* $c \notin M_d \iff K_c = J_c$ is **totally disconnected** (a Cantor set, or *Cantor dust*).
 
-   $$
-   q\!\left(q + \left(x - \frac{1}{4}\right)\right) < \frac{1}{4}y^2, \qquad q = \left(x - \frac{1}{4}\right)^2 + y^2.
-   $$
+### 2.2 Taxonomy of Components of the Mandelbrot Set (d = 2)
 
-   For interior parameters, $J_c$ is a **quasicircle** (a Jordan curve of Hausdorff dimension $> 1$ for $c \neq 0$).
+#### 1. Main Cardioid (Period-1 Hyperbolic Component)
 
-2. **Period-2 Bulb ($1/2$-Limb) & Parabolic Root:**\
-   At internal angle $\theta = 1/2$ ($\mu = -1$), the fixed point bifurcates at the parabolic root $c = -\frac{3}{4}$ into the exact open disk $|c + 1| < \frac{1}{4}$. At its superattracting center $c = -1$ ($0 \leftrightarrow -1$), $K_{-1}$ is the **Basilica** Julia set.
+Parameters for which $f_c$ has an attracting fixed point $z_0$ with multiplier $\mu = f_c'(z_0) = 2z_0$ satisfying $\lvert \mu \rvert < 1$. Eliminating $z_0 = \mu / 2$ from $z_0^2 + c = z_0$ gives the exact cardioid boundary:
 
-3. **$p/q$-Satellite Bulbs (Douady's Rabbit):**\
-   At each rational internal angle $\theta = p/q$ ($\gcd(p,q)=1$), a period-$q$ satellite hyperbolic component bifurcates from the main cardioid. At $\theta = 1/3$, the superattracting center $c \approx -0.12256 + 0.74486i$ yields **Douady's Rabbit** (3-cycle with Fatou basins pinching in threes).
+$$
+c(\mu) = \frac{\mu}{2} - \frac{\mu^2}{4}, \qquad \mu = e^{2\pi i \theta} \in S^1.
+$$
 
-4. **Period-Doubling Cascade & Myrberg–Feigenbaum Point:**\
-   Along the negative real axis, period-doubling bulbs ($1 \to 2 \to 4 \to 8 \to \cdots$) contract geometrically by Feigenbaum's universal constant $\delta \approx 4.6692016\ldots$, accumulating at
+Algebraic interior membership test for $c = x + iy$:
 
-   $$
-   c_{\mathrm{Feig}} \approx -1.401155189\ldots
-   $$
+$$
+q \left( q + \left( x - \frac{1}{4} \right) \right) < \frac{1}{4} y^2, \qquad q = \left( x - \frac{1}{4} \right)^2 + y^2.
+$$
 
-5. **Primitive Baby Mandelbrot Copies & Renormalization:**\
-   Infinitely many **primitive** homeomorphic copies of $M$ appear dense along $\partial M$—such as the Period-3 window at $c \approx -1.75488$ (**Airplane** Julia set). By Douady and Hubbard's theory of **polynomial-like mappings**, $f_c^p : U \to V$ is hybrid-equivalent to a quadratic polynomial $z^2 + c'$.
+For interior parameters, $J_c$ is a **quasicircle** (a Jordan curve of Hausdorff dimension $> 1$ for $c \neq 0$).
 
-6. **Misiurewicz Points & Tan Lei Self-Similarity:**\
-   A parameter $c \in \partial M$ is a **Misiurewicz point** when $0$ is strictly preperiodic (lands on a repelling cycle). At $c = i$:
+#### 2. Period-2 Bulb (1/2-Limb) & Parabolic Root
 
-   $$
-   0 \mapsto i \mapsto -1 + i \mapsto -i \mapsto -1 + i \mapsto \cdots
-   $$
+At internal angle $\theta = 1/2$ ($\mu = -1$), the fixed point bifurcates at the parabolic root $c = -3/4$ into the exact open disk $\lvert c + 1 \rvert < 1/4$. At its superattracting center $c = -1$ ($0 \leftrightarrow -1$), $K_{-1}$ is the **Basilica** Julia set.
 
-   Here $K_i = J_i$ is a dendrite with empty interior. By **Tan Lei's Theorem (1990)**, $M$ around $c$ and $J_c$ around $c$ are asymptotically self-similar with identical complex scaling factor $\lambda$.
+#### 3. Satellite Bulbs (p/q-Limbs & Douady's Rabbit)
 
-7. **Six Famous Boundary Valleys (Animated Opening Sequence):**
+At each rational internal angle $\theta = p/q$ with $\gcd(p, q) = 1$, a period-$q$ satellite hyperbolic component bifurcates from the main cardioid. At $\theta = 1/3$, the superattracting center $c \approx -0.12256 + 0.74486i$ yields **Douady's Rabbit** (an attracting 3-cycle whose Fatou basins pinch in threes).
+
+#### 4. Period-Doubling Cascade & Myrberg–Feigenbaum Point
+
+Along the negative real axis, period-doubling bulbs ($1 \to 2 \to 4 \to 8 \to \cdots$) contract geometrically by Feigenbaum's universal constant $\delta \approx 4.6692016\ldots$, accumulating at:
+
+$$
+c_{\mathrm{Feig}} \approx -1.401155189\ldots
+$$
+
+#### 5. Primitive Baby Mandelbrot Copies & Renormalization
+
+Infinitely many **primitive** homeomorphic copies of $M$ appear dense along $\partial M$—such as the Period-3 window at $c \approx -1.75488$ (the **Airplane** Julia set). By Douady and Hubbard's theory of **polynomial-like mappings**, $f_c^p : U \to V$ is hybrid-equivalent to a quadratic polynomial $z^2 + c'$.
+
+#### 6. Misiurewicz Points & Tan Lei Self-Similarity
+
+A parameter $c \in \partial M$ is a **Misiurewicz point** when $0$ is strictly preperiodic (lands on a repelling cycle). At $c = i$:
+
+$$
+0 \mapsto i \mapsto -1 + i \mapsto -i \mapsto -1 + i \mapsto \cdots
+$$
+
+Here $K_i = J_i$ is a dendrite with empty interior. By **Tan Lei's Theorem (1990)**, $M$ around $c$ and $J_c$ around $c$ are asymptotically self-similar with identical complex scaling factor $\lambda$.
+
+#### 7. Six Famous Boundary Valleys (Animated Opening Sequence)
 
 | Valley | Complex Coordinate $c$ | Start / End Half-Width (`r0` → `r1`) | Geometric Feature |
 | :--- | :--- | :--- | :--- |
@@ -128,13 +139,25 @@ Each polynomial $f_c$ has a single finite critical point at $z = 0$ (of multipli
 
 ### 2.3 Douady–Hubbard External Parameter Rays & Internal Angles
 
-By Douady–Hubbard uniformization, $\Phi_M : \mathbb{C} \setminus M \xrightarrow{\;\sim\;} \mathbb{C} \setminus \overline{\mathbb{D}}$ is defined by $\Phi_M(c) = \lim_{n \to \infty} (f_c^n(c))^{2^{-n}}$.
+By Douady–Hubbard uniformization, the complement of $M$ is conformally isomorphic to the exterior of the closed unit disk via the Böttcher map:
 
-* **External Parameter Rays:** $\mathcal{R}_\theta = \Phi_M^{-1}(\{r e^{2\pi i \theta} : r > 1\})$ descend orthogonally across equipotentials $G_M(c) = \log|\Phi_M(c)|$.
-* **Wakes:** $\mathcal{R}_0$ lands at the cusp $c = 1/4$; $(\mathcal{R}_{1/3}, \mathcal{R}_{2/3})$ co-land at $c = -3/4$ (enclosing the $1/2$-wake); $(\mathcal{R}_{1/7}, \mathcal{R}_{2/7})$ co-land at the $1/3$-bulb root (enclosing Douady's Rabbit wake).
-* **Internal Rays:** Inside the main cardioid, radial segments from $c(0)=0$ to $c(e^{2\pi i \theta})$ at $\theta \in \{0, \frac{1}{2}, \frac{1}{3}, \frac{2}{3}, \frac{1}{4}\}$ connect the center to each parabolic bifurcation root.
+$$
+\Phi_M : \mathbb{C} \setminus M \longrightarrow \mathbb{C} \setminus \overline{\mathbb{D}}, \qquad \Phi_M(c) = \lim_{n \to \infty} \left( f_c^n(c) \right)^{2^{-n}}.
+$$
 
-For $\omega = e^{2\pi i / (d-1)}$, $f_{\omega c}(\omega z) = (\omega z)^d + \omega c = \omega(z^d + c) = \omega f_c(z)$. Thus $M_d$ has exact **$(d-1)$-fold rotational symmetry** and $d - 1$ cusps on its main hyperbolic component.
+* **External Parameter Rays:** The rays $\mathcal{R}_\theta = \Phi_M^{-1}(\lbrace r e^{2\pi i \theta} : r > 1 \rbrace)$ descend orthogonally across equipotentials $G_M(c) = \log \lvert \Phi_M(c) \rvert$.
+* **Wakes:** $\mathcal{R}_0$ lands at the cusp $c = 1/4$; the conjugate pair $(\mathcal{R}_{1/3}, \mathcal{R}_{2/3})$ co-lands at $c = -3/4$ (enclosing the $1/2$-wake); the pair $(\mathcal{R}_{1/7}, \mathcal{R}_{2/7})$ co-lands at the $1/3$-bulb root (enclosing Douady's Rabbit wake).
+* **Internal Rays:** Inside the main cardioid, radial segments from $c(0) = 0$ to $c(e^{2\pi i \theta})$ at rational angles $\theta \in \lbrace 0, 1/2, 1/3, 2/3, 1/4 \rbrace$ connect the center to each parabolic bifurcation root.
+
+### 2.4 Higher-Degree Multibrot Sets (M_d, d = 2, 3, 4, 5)
+
+Let $\omega = e^{2\pi i / (d - 1)}$ be a primitive $(d - 1)$-th root of unity. Then:
+
+$$
+f_{\omega c}(\omega z) = (\omega z)^d + \omega c = \omega (z^d + c) = \omega f_c(z).
+$$
+
+Thus $M_d$ has exact $(d - 1)$-fold rotational symmetry and $d - 1$ cusps on its main hyperbolic component.
 
 ---
 
@@ -145,27 +168,36 @@ For $\omega = e^{2\pi i / (d-1)}$, $f_{\omega c}(\omega z) = (\omega z)^d + \ome
 To achieve **zero-haze, razor-sharp fractal boundaries** at 1080p and in-browser HiDPI:
 
 1. **Running Analytic Derivatives:**
-   * Parameter Plane ($M_d$): $z_0 = 0, dz_0 = 0$, $dz_{n+1} = d z_n^{d-1} dz_n + 1$.
-   * Dynamical Plane ($K_c$): $z_0 = z, dz_0 = 1$, $dz_{n+1} = d z_n^{d-1} dz_n$.
+
+   * Parameter Plane ($M_d$): Starting from $z_0 = 0$ and $dz_0 = 0$, iterate $dz_{n+1} = d z_n^{d-1} dz_n + 1$.
+   * Dynamical Plane ($K_c$): Starting from $z_0 = z$ and $dz_0 = 1$, iterate $dz_{n+1} = d z_n^{d-1} dz_n$.
+
 2. **Milnor–Thurston Pixel Distance & Smooth Potential:**
 
-   $$
-   d_{\text{px}} = \frac{|z_n| \log |z_n|}{|dz_n| \cdot \Delta_{\text{px}}}, \qquad \nu = n + 1 - \frac{\log \log |z_n|}{\log d}.
-   $$
+$$
+d_{\mathrm{px}} = \frac{\lvert z_n \rvert \log \lvert z_n \rvert}{\lvert dz_n \rvert \cdot \Delta_{\mathrm{px}}}, \qquad \nu = n + 1 - \frac{\log \log \lvert z_n \rvert}{\log d}.
+$$
 
-   Pixels with $d_{\text{px}} < 1.45$ (parameter plane) or $1.50$ (dynamical plane) blend smoothly toward a bright highlight via $k = (d_{\text{px}} / \tau)^2$, sharpening sub-pixel filaments without blur.
+Pixels with $d_{\mathrm{px}} < 1.45$ (parameter plane) or $d_{\mathrm{px}} < 1.50$ (dynamical plane) blend smoothly toward a bright highlight via $k = (d_{\mathrm{px}} / \tau)^2$, sharpening sub-pixel filaments without blur.
+
 3. **Interior Acceleration:**
    * Instant algebraic skip for the Main Cardioid and Period-2 bulb ($d = 2$).
-   * **Brent-style periodicity detection:** Save `(old_zr, old_zi)` every 18–20 iterations and terminate immediately if $|z - z_{\text{old}}| < 10^{-9}$ (C) or $10^{-8}$ (JS), preventing wasted iterations inside high-period hyperbolic bulbs.
+   * **Brent-style periodicity detection:** Save `(old_zr, old_zi)` every 18–20 iterations and terminate immediately if $\lvert z - z_{\mathrm{old}} \rvert < 10^{-9}$ (C) or $10^{-8}$ (JS), preventing wasted iterations inside high-period hyperbolic bulbs.
 
 ### 3.2 Newton–Raphson Equipotential Descent for External Rays
 
-Across dwell bands $k = 1, \ldots, K$ starting from $R = 100$ and $c = R e^{2\pi i \theta}$, we step radially $r_s = R^{1 - s/(2S)}$ along angle $\alpha_k = 2^{k-1}\theta \bmod 1$ and solve $f_c^k(0) = r_s e^{2\pi i \alpha_k}$ by Newton–Raphson iteration using $\partial_c f_c^k(0)$, then set $R \leftarrow \sqrt{R}$.
+Across dwell bands $k = 1, \ldots, K$ starting from $R = 100$ and $c = R e^{2\pi i \theta}$, we step radially $r_s = R^{1 - s/(2S)}$ along angle $\alpha_k = 2^{k-1}\theta \bmod 1$ and solve:
+
+$$
+f_c^k(0) = r_s e^{2\pi i \alpha_k}
+$$
+
+via Newton–Raphson iteration using $\partial_c f_c^k(0)$, then update $R \leftarrow \sqrt{R}$.
 
 ### 3.3 Video Cinematography & Performance Engineering
 
 1. **Keyframe-Pyramid Deep-Zoom Engine:**\
-   Instead of rendering every zoomed 1080p frame per pixel (\~3.08 s/frame on 2 CPUs), `build_pyramid_fast()` precomputes full `1920×1080` keyframes at geometric spacing `step_ratio = 1.26–1.28` with magnification-adaptive iteration budgets (`min(460, int(210 + 120 * log10(max(1.0, 2.0 / r))))`). Each frame crops a sub-window (always $\ge 78\%$ of native resolution) and resamples via bicubic interpolation—cutting render time by **>20×** (\~0.15 s/frame) with zero blur.
+   Instead of rendering every zoomed 1080p frame per pixel (\~3.08 s/frame on 2 CPUs), `build_pyramid_fast()` precomputes full `1920×1080` keyframes at geometric spacing `step_ratio = 1.26–1.28` with magnification-adaptive iteration budgets (`min(460, int(210 + 120 * log10(max(1.0, 2.0 / r))))`). Each frame crops a sub-window (always $\ge 78$% of native resolution) and resamples via bicubic interpolation—cutting render time by **>20×** (\~0.15 s/frame) with zero blur.
 2. **Smooth Motion Curves:**\
    All zoom radii use exponential interpolation `exp_interp(r0, r1, u) = r0 * (r1 / r0)^u` (constant perceived zoom velocity), while parameter paths and the 46.8 s zoom-out use cubic `smoothstep(u) = u^2 (3 - 2u)` for silky acceleration/deceleration.
 3. **True Computer Modern LaTeX HUD Plates:**\
@@ -319,7 +351,7 @@ export async function askFractalTutor(userQuestion, proxyEndpoint = "/api/gemini
 | Subsystem | OS / Runtime | Dependencies | Verified Test Versions |
 | :--- | :--- | :--- | :--- |
 | **Web Application** | Desktop & Mobile Browsers (Chrome, Firefox, Safari, Edge) | HTML5 Canvas2D, ES6+, CSS Variables (zero build step) | Browser-native |
-| **Native C Fractal Kernel** | Linux / macOS / WSL2 (x86_64 or ARM64) | `gcc` with OpenMP (`-fopenmp`) & `libm` | GCC `12.2.0` |
+| **Native C Fractal Kernel** | Linux / macOS / WSL2 (`x86_64` or `ARM64`) | `gcc` with OpenMP (`-fopenmp`) & `libm` | GCC `12.2.0` |
 | **Python Video Pipeline** | Python `3.10+` | `numpy`, `Pillow (PIL)`, `matplotlib` (Agg) | Python `3.11.2`, NumPy `2.1.3`, Pillow `11.1.0`, Matplotlib `3.10.1` |
 | **Audio/Video Mastering** | POSIX CLI | `ffmpeg` (`libx264`, `aac`, `amix`, `alimiter`) | FFmpeg `5.x+` |
 | **Optional 4K Extensions** | Workstation / GPU | `numba`, `manim` Community Edition | Optional |
