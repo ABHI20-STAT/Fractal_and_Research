@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mandelbrot &amp; Multibrot Explorer — Parameter &amp; Dynamical Plane</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --card: #ffffff;
+      --card-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --accent-text: #1d4ed8;
+    }
+    html.dark {
+      --bg: #0b0f19;
+      --card: #121826;
+      --card-muted: #1b2436;
+      --border: #25314a;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-soft: #172554;
+      --accent-text: #93c5fd;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .panel-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+    }
+    .muted-surface {
+      background-color: var(--card-muted);
+      border: 1px solid var(--border);
+    }
+    .chip-btn {
+      background-color: var(--card-muted);
+      color: var(--text);
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .chip-btn:hover {
+      border-color: var(--accent);
+    }
+    .chip-btn.is-active {
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-4">
+    <!-- Header Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight">
+          Mandelbrot &amp; Multibrot Complex Dynamics Explorer
+        </h1>
+        <p class="text-xs sm:text-sm" style="color: var(--text-muted);">
+          Synchronized Parameter Plane (<i>M<sub>d</sub></i>) and Dynamical Plane (<i>K<sub>c</sub></i>) for <i>f<sub>c</sub></i>(<i>z</i>) = <i>z<sup>d</sup></i> + <i>c</i>
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-rays" type="button" class="chip-btn px-3 py-1.5 rounded-full text-xs sm:text-sm">
+          External Rays: Off
+        </button>
+        <button id="btn-export" type="button" class="chip-btn px-3 py-1.5 rounded-full text-xs sm:text-sm">
+          Export PNG
+        </button>
+        <button id="btn-api" type="button" class="chip-btn px-3 py-1.5 rounded-full text-xs sm:text-sm">
+          Embed &amp; API
+        </button>
+        <button id="btn-theme" type="button" class="chip-btn px-3 py-1.5 rounded-full text-xs sm:text-sm" aria-label="Toggle dark mode">
+          Dark Mode
+        </button>
+      </div>
+    </header>
+
+    <!-- Top KPI Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="panel-card rounded-2xl px-4 py-3 shadow-sm">
+        <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Component Class</div>
+        <div id="kpi-class" class="text-base font-semibold truncate">Main Cardioid (Period 1)</div>
+      </div>
+      <div class="panel-card rounded-2xl px-4 py-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="text-xs font-medium" style="color: var(--text-muted);">Parameter <i>c</i></span>
+          <span id="kpi-zoom" class="text-xs font-mono" style="color: var(--text-muted);">Zoom 1.0×</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="kpi-c" class="text-base font-mono font-semibold tabular-nums truncate">0.0000 + 0.0000i</div>
+        </div>
+      </div>
+      <div class="panel-card rounded-2xl px-4 py-3 shadow-sm">
+        <div class="text-xs font-medium mb-1" style="color: var(--text-muted);">Dynamics &amp; Julia Set <i>K<sub>c</sub></i></div>
+        <div id="kpi-dyn" class="text-base font-semibold truncate">Attracting fixed point · Quasicircle</div>
+      </div>
+    </section>
+
+    <!-- Dual-Plane Canvas Stage -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Left: Parameter Plane -->
+      <div class="panel-card rounded-2xl p-3 sm:p-4 shadow-sm lg:col-span-7 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-sm font-semibold">
+            Parameter Plane (<span id="lbl-m-plane">Mandelbrot Set <i>M</i></span>)
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-zoom-in" type="button" class="chip-btn px-2.5 py-1 rounded-lg text-xs font-medium" title="Zoom in">Zoom +</button>
+            <button id="btn-zoom-out" type="button" class="chip-btn px-2.5 py-1 rounded-lg text-xs font-medium" title="Zoom out">Zoom −</button>
+            <button id="btn-reset-view" type="button" class="chip-btn px-2.5 py-1 rounded-lg text-xs font-medium" title="Reset view">Reset</button>
+          </div>
+        </div>
+        <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden muted-surface cursor-crosshair">
+          <canvas id="m-canvas"></canvas>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs" style="color: var(--text-muted);">
+          <span>Click anywhere to sample <i>c</i> · Scroll wheel to zoom · Shift+Drag to pan</span>
+          <div class="flex items-center gap-1.5">
+            <label for="in-re" class="font-mono">Re:</label>
+            <input id="in-re" type="number" step="0.01" value="0.0000" class="w-20 px-1.5 py-0.5 rounded muted-surface font-mono text-xs" style="color: var(--text);">
+            <label for="in-im" class="font-mono">Im:</label>
+            <input id="in-im" type="number" step="0.01" value="0.0000" class="w-20 px-1.5 py-0.5 rounded muted-surface font-mono text-xs" style="color: var(--text);">
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Dynamical Plane -->
+      <div class="panel-card rounded-2xl p-3 sm:p-4 shadow-sm lg:col-span-5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-sm font-semibold">Dynamical Plane (Filled Julia <i>K<sub>c</sub></i>)</div>
+          <span class="text-xs" style="color: var(--text-muted);">Critical orbit {<i>f<sub>c</sub><sup>n</sup></i>(0)}</span>
+        </div>
+        <div class="relative w-full aspect-square rounded-xl overflow-hidden muted-surface">
+          <canvas id="j-canvas"></canvas>
+        </div>
+        <p id="caption-line" class="text-xs leading-relaxed" style="color: var(--text-muted);">
+          Hyperbolic component of period 1 bounded by c = μ/2 − μ²/4 (|μ| = 1). Every interior parameter yields a connected quasicircle Julia set.
+        </p>
+      </div>
+    </section>
+
+    <!-- Controls Deck: Degree, Components & Famous Valleys -->
+    <section class="panel-card rounded-2xl p-4 shadow-sm flex flex-col gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider mr-1" style="color: var(--text-muted);">Degree d:</span>
+        <div id="degree-bar" class="flex flex-wrap gap-1.5" role="group" aria-label="Multibrot degree"></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider mr-1" style="color: var(--text-muted);">Components:</span>
+        <div id="chip-bar" class="flex flex-wrap gap-1.5" role="group" aria-label="Canonical components"></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider mr-1" style="color: var(--text-muted);">Famous Valleys:</span>
+        <div id="valley-bar" class="flex flex-wrap gap-1.5" role="group" aria-label="Famous valleys"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Embed & API Modal -->
+  <div id="api-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="panel-card rounded-2xl max-w-2xl w-full p-5 shadow-2xl flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold">Launch, Share URL &amp; JavaScript API</h2>
+        <button id="btn-close-modal" type="button" class="chip-btn px-3 py-1 rounded-lg text-xs">Close</button>
+      </div>
+      <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
+        This entire explorer is a single self-contained <code>index.html</code> file. Upload it to <b>GitHub Pages</b>, <b>Netlify Drop</b>, or <b>Vercel</b> to publish it live with zero backend required.
+      </p>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold">Deep-Link URL Query Parameters</span>
+          <button id="btn-copy-url" type="button" class="chip-btn px-2.5 py-1 rounded text-xs">Copy Query</button>
+        </div>
+        <pre id="code-url" class="muted-surface rounded-xl p-3 text-xs font-mono overflow-x-auto"></pre>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold">Iframe Embed Snippet</span>
+          <button id="btn-copy-iframe" type="button" class="chip-btn px-2.5 py-1 rounded text-xs">Copy Embed</button>
+        </div>
+        <pre id="code-iframe" class="muted-surface rounded-xl p-3 text-xs font-mono overflow-x-auto"></pre>
+      </div>
+
+      <div>
+        <span class="text-xs font-semibold block mb-1">Programmatic JS API (<code>window.MandelbrotAPI</code>)</span>
+        <pre class="muted-surface rounded-xl p-3 text-xs font-mono overflow-x-auto">window.MandelbrotAPI.setParameter(-0.12256, 0.74486);
+window.MandelbrotAPI.setDegree(3);
+window.MandelbrotAPI.zoomTo(0.27334, 0.00742, 0.04);
+window.MandelbrotAPI.toggleRays(true);
+const snapshot = window.MandelbrotAPI.getState();</pre>
+      </div>
+      <div id="toast-msg" class="text-xs font-medium h-4" style="color: var(--accent-text);"></div>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = [
+      { id: 'cardioid', label: 'Main Cardioid', re: 0.0, im: 0.0, cls: 'Main Cardioid (Period 1)', dyn: 'Attracting fixed point · Quasicircle', note: 'Hyperbolic component of period 1 bounded by c = μ/2 − μ²/4 (|μ| = 1). Every interior c yields a connected quasicircle Julia set.' },
+      { id: 'p2bulb', label: 'Period-2 Bulb', re: -1.0, im: 0.0, cls: 'Satellite Bulb (1/2-Limb)', dyn: 'Attracting 2-cycle · Basilica', note: 'Exact disk |c + 1| < 1/4 tangent to the main cardioid at root c = −3/4 (internal angle 1/2). Center c = −1 yields the Basilica.' },
+      { id: 'rabbit', label: '1/3-Bulb (Rabbit)', re: -0.12256, im: 0.74486, cls: 'Satellite Bulb (1/3-Limb)', dyn: 'Attracting 3-cycle · Douady Rabbit', note: 'Period-3 satellite attached at internal angle 1/3. Its combinatorial rotation number 1/3 governs the 3-spoke antenna above it.' },
+      { id: 'baby', label: 'Baby Mandelbrot', re: -1.75488, im: 0.0, cls: 'Primitive Component (Period 3)', dyn: 'Attracting 3-cycle · Airplane', note: 'Cardioid-shaped primitive hyperbolic component on the real antenna (period 3). Its boundary holds a homeomorphic copy of M.' },
+      { id: 'misiurewicz2', label: 'Tip (−2)', re: -2.0, im: 0.0, cls: 'Misiurewicz Point (Preperiodic)', dyn: '0 → −2 → 2 (fixed) · Interval [−2, 2]', note: 'Leftmost endpoint of M: critical orbit lands on the repelling fixed point z = 2 in two steps. Empty interior (J = K = [−2, 2]).' },
+      { id: 'dendrite', label: 'Antenna (i)', re: 0.0, im: 1.0, cls: 'Misiurewicz Point (c = i)', dyn: '0 → i → −1+i ↔ −i · Dendrite', note: 'Preperiodic boundary point on the 1/3-limb antenna; the critical orbit lands on a repelling 2-cycle and K = J is a dendrite.' }
+    ];
+
+    const VALLEYS = [
+      { id: 'elephant', label: 'Elephant Valley', re: 0.27334, im: 0.00742, hw: 0.065, note: 'Elephant Valley near c ≈ 0.273 + 0.007i: an infinite parade of trunk-like spirals approaching the main cardioid cusp.' },
+      { id: 'seahorse', label: 'Seahorse Valley', re: -0.7453, im: 0.1127, hw: 0.055, note: 'Seahorse Valley between the main cardioid and period-2 disk: tightly wound double spirals and curved tails.' },
+      { id: 'scepter', label: 'Scepter Valley', re: -1.25066, im: 0.02012, hw: 0.05, note: 'Scepter Valley on the far side of the period-2 bulb near c ≈ −1.25: ornate branching spikes resembling royal scepters.' },
+      { id: 'triple', label: 'Triple Spiral', re: -0.1011, im: 0.6512, hw: 0.055, note: 'Triple Spiral Valley at the junction of the main cardioid and upper period-3 bulb: 3-armed symmetric spiral vortices.' },
+      { id: 'quad', label: 'Quad Spiral', re: 0.2582, im: 0.5028, hw: 0.055, note: 'Quad Spiral Valley near the period-4 bulb junction: repeating four-armed spiral hubs.' },
+      { id: 'dscepter', label: 'Double Scepter', re: -1.3681, im: 0.0085, hw: 0.045, note: 'Double Scepter Valley deeper along the negative real axis: paired, symmetrical scepter filaments radiating from central hubs.' }
+    ];
+
+    const DEGREES = [2, 3, 4, 5];
+    const DEFAULT_VIEW = { cx: -0.68, cy: 0.0, hw: 1.52 };
+    const J_BOUNDS = { hw: 1.72 };
+
+    let state = {
+      activeId: 'cardioid',
+      cRe: 0.0,
+      cIm: 0.0,
+      degree: 2,
+      cx: DEFAULT_VIEW.cx,
+      cy: DEFAULT_VIEW.cy,
+      hw: DEFAULT_VIEW.hw,
+      showRays: false,
+      dark: false
+    };
+
+    let mandelCache = null;
+    let mandelKey = '';
+    let cachedRays = null;
+    let dragging = false;
+    let dragStart = null;
+
+    const mCanvas = document.getElementById('m-canvas');
+    const jCanvas = document.getElementById('j-canvas');
+    const kpiClass = document.getElementById('kpi-class');
+    const kpiC = document.getElementById('kpi-c');
+    const kpiZoom = document.getElementById('kpi-zoom');
+    const kpiDyn = document.getElementById('kpi-dyn');
+    const captionLine = document.getElementById('caption-line');
+    const lblMPlane = document.getElementById('lbl-m-plane');
+    const inRe = document.getElementById('in-re');
+    const inIm = document.getElementById('in-im');
+    const btnRays = document.getElementById('btn-rays');
+    const btnTheme = document.getElementById('btn-theme');
+    const chipBar = document.getElementById('chip-bar');
+    const valleyBar = document.getElementById('valley-bar');
+    const degreeBar = document.getElementById('degree-bar');
+    const apiModal = document.getElementById('api-modal');
+    const toastMsg = document.getElementById('toast-msg');
+
+    function cpow(zr, zi, d) {
+      if (d === 2) return [zr * zr - zi * zi, 2 * zr * zi];
+      if (d === 3) {
+        const r2 = zr * zr, i2 = zi * zi;
+        return [zr * (r2 - 3 * i2), zi * (3 * r2 - i2)];
+      }
+      let rr = 1, ri = 0, br = zr, bi = zi, e = d;
+      while (e > 0) {
+        if (e & 1) { const tr = rr * br - ri * bi; ri = rr * bi + ri * br; rr = tr; }
+        const tr = br * br - bi * bi; bi = 2 * br * bi; br = tr; e >>= 1;
+      }
+      return [rr, ri];
+    }
+
+    function traceExternalRay(theta, stepsPerDwell = 10, maxDwell = 14) {
+      let R = 80.0;
+      let cr = R * Math.cos(2 * Math.PI * theta);
+      let ci = R * Math.sin(2 * Math.PI * theta);
+      const pts = [[cr, ci]];
+      for (let dwell = 1; dwell <= maxDwell; dwell++) {
+        const ang = (theta * (1 << (dwell - 1))) % 1.0;
+        const ca = Math.cos(2 * Math.PI * ang), sa = Math.sin(2 * Math.PI * ang);
+        for (let s = 1; s <= stepsPerDwell; s++) {
+          const rt = Math.pow(R, 1 - 0.5 * (s / stepsPerDwell));
+          const tr = rt * ca, ti = rt * sa;
+          for (let it = 0; it < 10; it++) {
+            let zr = 0, zi = 0, dzr = 0, dzi = 0;
+            for (let k = 0; k < dwell; k++) {
+              const ndzr = 2 * (zr * dzr - zi * dzi) + 1;
+              const ndzi = 2 * (zr * dzi + zi * dzr);
+              dzr = ndzr; dzi = ndzi;
+              const nzr = zr * zr - zi * zi + cr;
+              zi = 2 * zr * zi + ci; zr = nzr;
+            }
+            const er = zr - tr, ei = zi - ti;
+            const d2 = dzr * dzr + dzi * dzi;
+            if (d2 < 1e-24) break;
+            const sr = (er * dzr + ei * dzi) / d2;
+            const si = (ei * dzr - er * dzi) / d2;
+            cr -= sr; ci -= si;
+            if (sr * sr + si * si < 1e-16) break;
+          }
+          pts.push([cr, ci]);
+        }
+        R = Math.sqrt(R);
+        if (R < 1.001) break;
+      }
+      return pts;
+    }
+
+    function getExternalRays() {
+      if (!cachedRays) {
+        cachedRays = [
+          { label: 'R₀', pts: traceExternalRay(0.0), color: '#f59e0b', lx: 0.72, ly: 0.14 },
+          { label: 'R₁/₃', pts: traceExternalRay(1 / 3), color: '#ec4899', lx: -1.35, ly: 0.92 },
+          { label: 'R₂/₃', pts: traceExternalRay(2 / 3), color: '#ec4899', lx: -1.35, ly: -0.92 },
+          { label: 'R₁/₇', pts: traceExternalRay(1 / 7), color: '#10b981', lx: 0.52, ly: 1.06 },
+          { label: 'R₂/₇', pts: traceExternalRay(2 / 7), color: '#10b981', lx: -0.68, ly: 1.08 }
+        ];
+      }
+      return cachedRays;
+    }
+
+    function fmtComplex(re, im) {
+      const rStr = (Math.abs(re) < 0.00005 ? 0 : re).toFixed(4).replace('-', '−');
+      const aIm = Math.abs(im) < 0.00005 ? 0 : Math.abs(im);
+      const sign = im < -0.00005 ? ' − ' : ' + ';
+      return `${rStr}${sign}${aIm.toFixed(4)}i`;
+    }
+
+    function classifyPoint(re, im, d) {
+      if (d > 2) {
+        return {
+          cls: `Multibrot M_${d} (z^${d} + c)`,
+          dyn: `${d - 1}-fold rotational symmetry`,
+          note: `Higher-degree Multibrot family f_c(z) = z^${d} + c: main hyperbolic component has ${d - 1} cusps and exact ${d - 1}-fold rotational symmetry.`
+        };
+      }
+      const preset = PRESETS.find(p => p.id === state.activeId);
+      if (preset && Math.hypot(re - preset.re, im - preset.im) < 1e-4) {
+        return { cls: preset.cls, dyn: preset.dyn, note: preset.note };
+      }
+      const valley = VALLEYS.find(v => v.id === state.activeId);
+      if (valley && Math.hypot(re - valley.re, im - valley.im) < 1e-3) {
+        return { cls: `${valley.label} (∂M)`, dyn: 'High-period boundary spiral', note: valley.note };
+      }
+      const q = (re - 0.25) * (re - 0.25) + im * im;
+      if (q * (q + (re - 0.25)) < 0.25 * im * im) {
+        return { cls: 'Main Cardioid (Period 1)', dyn: 'Attracting fixed point · Connected', note: 'Interior of the main cardioid: the critical orbit converges to a unique attracting fixed point and J_c is a quasicircle.' };
+      }
+      if ((re + 1) * (re + 1) + im * im < 0.0625) {
+        return { cls: 'Period-2 Bulb (1/2-Limb)', dyn: 'Attracting 2-cycle · Connected', note: 'Interior of the period-2 hyperbolic component: the critical orbit converges to an attracting period-2 cycle.' };
+      }
+      let zr = 0, zi = 0;
+      const maxIter = 200;
+      const orbit = [];
+      for (let i = 0; i < maxIter; i++) {
+        const nr = zr * zr - zi * zi + re;
+        const ni = 2 * zr * zi + im;
+        zr = nr; zi = ni;
+        if (zr * zr + zi * zi > 16) {
+          return { cls: 'Exterior (ℂ \\ M)', dyn: `Escapes in ${i + 1} steps · Cantor dust`, note: 'Parameter lies outside M: the critical orbit escapes to ∞, so the Julia set J_c is totally disconnected (Cantor dust).' };
+        }
+        if (i >= maxIter - 32) orbit.push([zr, zi]);
+      }
+      const last = orbit[orbit.length - 1];
+      for (let p = 1; p <= 16; p++) {
+        const prev = orbit[orbit.length - 1 - p];
+        if (Math.hypot(last[0] - prev[0], last[1] - prev[1]) < 1e-3) {
+          return { cls: `Hyperbolic Bulb (Period ${p})`, dyn: `Attracting ${p}-cycle · Connected`, note: `Interior of a period-${p} hyperbolic component: the critical orbit settles onto an attracting cycle of period ${p}.` };
+        }
+      }
+      return { cls: 'Boundary / High-Period M', dyn: 'Bounded orbit · Connected K_c', note: 'Parameter lies on or near ∂M: the critical orbit remains bounded and K_c is connected.' };
+    }
+
+    function computeMandelbrotImage(w, h) {
+      const dark = state.dark;
+      const d = state.degree;
+      const hh = state.hw * (h / w);
+      const pxSize = (2 * state.hw) / (w - 1);
+      const maxIter = Math.min(480, Math.round(150 + 95 * Math.log10(Math.max(1, 1.6 / state.hw))));
+      const invLnD = 1 / Math.log(d);
+
+      const off = document.createElement('canvas');
+      off.width = w; off.height = h;
+      const ctx = off.getContext('2d');
+      const img = ctx.createImageData(w, h);
+      const data = img.data;
+
+      for (let py = 0; py < h; py++) {
+        const ci = state.cy + hh - (py / (h - 1)) * (2 * hh);
+        for (let px = 0; px < w; px++) {
+          const cr = state.cx - state.hw + (px / (w - 1)) * (2 * state.hw);
+          let escaped = false, it = 0, zr = 0, zi = 0, dzr = 0, dzi = 0, r2 = 0;
+
+          let skip = false;
+          if (d === 2) {
+            const q = (cr - 0.25) * (cr - 0.25) + ci * ci;
+            if (q * (q + (cr - 0.25)) < 0.25 * ci * ci || (cr + 1) * (cr + 1) + ci * ci < 0.0625) {
+              skip = true;
+            }
+          }
+          if (!skip) {
+            let ozr = 0, ozi = 0, per = 0;
+            while (it < maxIter) {
+              if (d === 2) {
+                const ndzr = 2 * (zr * dzr - zi * dzi) + 1;
+                const ndzi = 2 * (zr * dzi + zi * dzr);
+                dzr = ndzr; dzi = ndzi;
+                const nzr = zr * zr - zi * zi + cr;
+                zi = 2 * zr * zi + ci; zr = nzr;
+              } else {
+                const [p1r, p1i] = cpow(zr, zi, d - 1);
+                const ndzr = d * (p1r * dzr - p1i * dzi) + 1;
+                const ndzi = d * (p1r * dzi + p1i * dzr);
+                dzr = ndzr; dzi = ndzi;
+                const nzr = (zr * p1r - zi * p1i) + cr;
+                zi = (zr * p1i + zi * p1r) + ci; zr = nzr;
+              }
+              r2 = zr * zr + zi * zi;
+              it++;
+              if (r2 > 256) { escaped = true; break; }
+              if (Math.abs(zr - ozr) < 1e-8 && Math.abs(zi - ozi) < 1e-8) break;
+              if (++per > 18) { per = 0; ozr = zr; ozi = zi; }
+            }
+          }
+
+          const idx = (py * w + px) * 4;
+          if (!escaped) {
+            data[idx] = dark ? 10 : 15;
+            data[idx + 1] = dark ? 15 : 23;
+            data[idx + 2] = dark ? 28 : 42;
+            data[idx + 3] = 255;
+          } else {
+            const r = Math.sqrt(r2);
+            const dr = Math.sqrt(dzr * dzr + dzi * dzi) + 1e-12;
+            const dpx = ((r * Math.log(r)) / dr) / pxSize;
+            const nu = Math.max(0, it + 1 - Math.log(Math.log(r)) * invLnD);
+            const t = 0.5 + 0.5 * Math.sin(0.14 * nu - 1.0);
+            let br, bg, bb;
+            if (dark) {
+              br = 16 + 75 * t * t; bg = 36 + 130 * t; bb = 82 + 150 * Math.sqrt(t);
+            } else {
+              br = 188 - 110 * t; bg = 212 - 90 * t; bb = 252 - 22 * (1 - t);
+            }
+            if (dpx < 1.35) {
+              const k = (dpx / 1.35) * (dpx / 1.35);
+              const er = dark ? 248 : 30, eg = dark ? 242 : 64, eb = dark ? 226 : 175;
+              br = er * (1 - k) + br * k;
+              bg = eg * (1 - k) + bg * k;
+              bb = eb * (1 - k) + bb * k;
+            }
+            data[idx] = Math.round(br);
+            data[idx + 1] = Math.round(bg);
+            data[idx + 2] = Math.round(bb);
+            data[idx + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      return off;
+    }
+
+    function toMPixel(re, im, w, h) {
+      const hh = state.hw * (h / w);
+      return [
+        ((re - (state.cx - state.hw)) / (2 * state.hw)) * w,
+        (((state.cy + hh) - im) / (2 * hh)) * h
+      ];
+    }
+
+    function renderMandelbrot() {
+      const rect = mCanvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.round(rect.width * dpr));
+      const h = Math.max(240, Math.round(rect.height * dpr));
+      if (mCanvas.width !== w || mCanvas.height !== h) {
+        mCanvas.width = w; mCanvas.height = h; mandelCache = null;
+      }
+      const key = `${state.dark}-${state.degree}-${state.cx.toFixed(6)}-${state.cy.toFixed(6)}-${state.hw.toFixed(6)}-${w}x${h}`;
+      if (!mandelCache || mandelKey !== key) {
+        mandelCache = computeMandelbrotImage(w, h);
+        mandelKey = key;
+      }
+      const ctx = mCanvas.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(mandelCache, 0, 0);
+
+      // Axes
+      const [ox, oy] = toMPixel(0, 0, w, h);
+      ctx.strokeStyle = state.dark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.22)';
+      ctx.lineWidth = Math.max(1, dpr * 0.8);
+      ctx.beginPath();
+      if (ox >= 0 && ox <= w) { ctx.moveTo(ox, 0); ctx.lineTo(ox, h); }
+      if (oy >= 0 && oy <= h) { ctx.moveTo(0, oy); ctx.lineTo(w, oy); }
+      ctx.stroke();
+
+      // Optional External Parameter Rays & Internal Angles (for d=2)
+      if (state.showRays && state.degree === 2) {
+        const rays = getExternalRays();
+        rays.forEach(ray => {
+          ctx.strokeStyle = ray.color;
+          ctx.lineWidth = 2.2 * dpr;
+          ctx.beginPath();
+          ray.pts.forEach((pt, idx) => {
+            const [rx, ry] = toMPixel(pt[0], pt[1], w, h);
+            if (idx === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+          });
+          ctx.stroke();
+
+          // Clean pill label strictly clamped inside canvas
+          const [lx, ly] = toMPixel(ray.lx, ray.ly, w, h);
+          ctx.font = `600 ${12 * dpr}px ui-monospace, monospace`;
+          const tw = ctx.measureText(ray.label).width;
+          const pw = tw + 14 * dpr, ph = 20 * dpr;
+          const bx = Math.max(8 * dpr, Math.min(w - pw - 8 * dpr, lx - pw / 2));
+          const by = Math.max(8 * dpr, Math.min(h - ph - 8 * dpr, ly - ph / 2));
+          ctx.fillStyle = state.dark ? 'rgba(11,15,25,0.88)' : 'rgba(255,255,255,0.92)';
+          ctx.strokeStyle = ray.color;
+          ctx.lineWidth = 1.2 * dpr;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, pw, ph, 6 * dpr);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = ray.color;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ray.label, bx + 7 * dpr, by + ph / 2);
+        });
+
+        // Internal angle rays inside main cardioid
+        const angles = [['0', 0], ['1/2', 0.5], ['1/3', 1 / 3], ['2/3', 2 / 3], ['1/4', 0.25]];
+        const [c0x, c0y] = toMPixel(0, 0, w, h);
+        angles.forEach(([lbl, a]) => {
+          const th = 2 * Math.PI * a;
+          const rr = 0.5 * Math.cos(th) - 0.25 * Math.cos(2 * th);
+          const ri = 0.5 * Math.sin(th) - 0.25 * Math.sin(2 * th);
+          const [p1x, p1y] = toMPixel(rr, ri, w, h);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.6 * dpr;
+          ctx.beginPath(); ctx.moveTo(c0x, c0y); ctx.lineTo(p1x, p1y); ctx.stroke();
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath(); ctx.arc(p1x, p1y, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      // Landmark pins (for d=2)
+      if (state.degree === 2) {
+        PRESETS.forEach(p => {
+          const [px, py] = toMPixel(p.re, p.im, w, h);
+          if (px < -10 || px > w + 10 || py < -10 || py > h + 10) return;
+          const sel = state.activeId === p.id;
+          ctx.beginPath();
+          ctx.arc(px, py, (sel ? 6 : 4) * dpr, 0, Math.PI * 2);
+          ctx.fillStyle = sel ? '#e11d48' : '#d97706';
+          ctx.fill();
+          ctx.lineWidth = 1.5 * dpr;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+        });
+      }
+
+      // Active crosshair
+      const [sx, sy] = toMPixel(state.cRe, state.cIm, w, h);
+      if (sx >= -20 && sx <= w + 20 && sy >= -20 && sy <= h + 20) {
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 2 * dpr;
+        ctx.beginPath(); ctx.arc(sx, sy, 11 * dpr, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    function renderJulia() {
+      const rect = jCanvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(220, Math.round(rect.width * dpr));
+      const h = Math.max(220, Math.round(rect.height * dpr));
+      if (jCanvas.width !== w || jCanvas.height !== h) {
+        jCanvas.width = w; jCanvas.height = h;
+      }
+
+      const dark = state.dark;
+      const d = state.degree;
+      const hw = J_BOUNDS.hw;
+      const pxSize = (2 * hw) / (w - 1);
+      const maxIter = 96;
+      const cr = state.cRe, ci = state.cIm;
+      const invLnD = 1 / Math.log(d);
+
+      const ctx = jCanvas.getContext('2d');
+      const img = ctx.createImageData(w, h);
+      const data = img.data;
+
+      for (let py = 0; py < h; py++) {
+        const z0i = hw - (py / (h - 1)) * (2 * hw);
+        for (let px = 0; px < w; px++) {
+          let zr = -hw + (px / (w - 1)) * (2 * hw);
+          let zi = z0i;
+          let dzr = 1, dzi = 0, it = 0, r2 = zr * zr + zi * zi, escaped = false;
+          while (it < maxIter) {
+            if (r2 > 256) { escaped = true; break; }
+            if (d === 2) {
+              const ndzr = 2 * (zr * dzr - zi * dzi);
+              const ndzi = 2 * (zr * dzi + zi * dzr);
+              dzr = ndzr; dzi = ndzi;
+              const nzr = zr * zr - zi * zi + cr;
+              zi = 2 * zr * zi + ci; zr = nzr;
+            } else {
+              const [p1r, p1i] = cpow(zr, zi, d - 1);
+              const ndzr = d * (p1r * dzr - p1i * dzi);
+              const ndzi = d * (p1r * dzi + p1i * dzr);
+              dzr = ndzr; dzi = ndzi;
+              const nzr = (zr * p1r - zi * p1i) + cr;
+              zi = (zr * p1i + zi * p1r) + ci; zr = nzr;
+            }
+            r2 = zr * zr + zi * zi;
+            it++;
+          }
+          const idx = (py * w + px) * 4;
+          if (!escaped) {
+            data[idx] = dark ? 11 : 15;
+            data[idx + 1] = dark ? 22 : 28;
+            data[idx + 2] = dark ? 38 : 48;
+            data[idx + 3] = 255;
+          } else {
+            const r = Math.sqrt(r2);
+            const dr = Math.sqrt(dzr * dzr + dzi * dzi) + 1e-12;
+            const dpx = ((r * Math.log(r)) / dr) / pxSize;
+            const nu = Math.max(0, it + 1 - Math.log(Math.log(r)) * invLnD);
+            const t = 0.5 + 0.5 * Math.sin(0.16 * nu - 0.6);
+            let br, bg, bb;
+            if (dark) {
+              br = 12 + 56 * t * t; bg = 42 + 132 * t; bb = 68 + 138 * Math.sqrt(t);
+            } else {
+              br = 232 - 80 * t; bg = 240 - 65 * t; bb = 244 - 55 * t;
+            }
+            if (dpx < 1.4) {
+              const k = (dpx / 1.4) * (dpx / 1.4);
+              const er = dark ? 236 : 15, eg = dark ? 252 : 118, eb = dark ? 248 : 110;
+              br = er * (1 - k) + br * k;
+              bg = eg * (1 - k) + bg * k;
+              bb = eb * (1 - k) + bb * k;
+            }
+            data[idx] = Math.round(br);
+            data[idx + 1] = Math.round(bg);
+            data[idx + 2] = Math.round(bb);
+            data[idx + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      // Draw critical orbit z_0 = 0
+      const toJ = (r, i) => [((r + hw) / (2 * hw)) * w, ((hw - i) / (2 * hw)) * h];
+      let zr = 0, zi = 0;
+      const pts = [[0, 0]];
+      for (let k = 0; k < 32; k++) {
+        const [pr, pi] = cpow(zr, zi, d);
+        zr = pr + cr; zi = pi + ci;
+        if (zr * zr + zi * zi > 16) break;
+        pts.push([zr, zi]);
+      }
+      ctx.strokeStyle = '#e11d48';
+      ctx.lineWidth = 1.6 * dpr;
+      ctx.beginPath();
+      pts.forEach((pt, idx) => {
+        const [x, y] = toJ(pt[0], pt[1]);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      pts.forEach((pt, idx) => {
+        const [x, y] = toJ(pt[0], pt[1]);
+        ctx.beginPath();
+        ctx.arc(x, y, (idx === 0 ? 4.5 : 2.8) * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = idx === 0 ? '#f59e0b' : '#e11d48';
+        ctx.fill();
+      });
+    }
+
+    function updateModalSnippets() {
+      const qs = `?c=${state.cRe.toFixed(5)},${state.cIm.toFixed(5)}&d=${state.degree}&hw=${state.hw.toFixed(4)}&rays=${state.showRays ? 1 : 0}&theme=${state.dark ? 'dark' : 'light'}`;
+      document.getElementById('code-url').textContent = `https://your-site.netlify.app/${qs}`;
+      document.getElementById('code-iframe').textContent =
+        `<iframe src="https://your-site.netlify.app/${qs}" width="100%" height="680" style="border:0;border-radius:16px;" loading="lazy"></iframe>`;
+    }
+
+    function updateUI() {
+      const info = classifyPoint(state.cRe, state.cIm, state.degree);
+      kpiClass.textContent = info.cls;
+      kpiC.textContent = fmtComplex(state.cRe, state.cIm);
+      kpiZoom.textContent = `Zoom ${(DEFAULT_VIEW.hw / state.hw).toFixed(1)}×`;
+      kpiDyn.textContent = info.dyn;
+      captionLine.textContent = info.note;
+      lblMPlane.innerHTML = state.degree === 2 ? 'Mandelbrot Set <i>M</i>' : `Multibrot Set <i>M<sub>${state.degree}</sub></i>`;
+      inRe.value = state.cRe.toFixed(4);
+      inIm.value = state.cIm.toFixed(4);
+      btnRays.textContent = `External Rays: ${state.showRays ? 'On' : 'Off'}`;
+      btnRays.classList.toggle('is-active', state.showRays);
+      btnTheme.textContent = state.dark ? 'Light Mode' : 'Dark Mode';
+      document.documentElement.classList.toggle('dark', state.dark);
+
+      Array.from(degreeBar.children).forEach(b => b.classList.toggle('is-active', Number(b.dataset.d) === state.degree));
+      Array.from(chipBar.children).forEach(b => b.classList.toggle('is-active', b.dataset.id === state.activeId));
+      Array.from(valleyBar.children).forEach(b => b.classList.toggle('is-active', b.dataset.id === state.activeId));
+
+      updateModalSnippets();
+      renderMandelbrot();
+      renderJulia();
+    }
+
+    function copyText(text, label) {
+      const done = () => { toastMsg.textContent = `${label} copied to clipboard.`; setTimeout(() => { toastMsg.textContent = ''; }, 2500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta); cb();
+    }
+
+    // Build control bars
+    DEGREES.forEach(d => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip-btn px-3 py-1 rounded-full text-xs';
+      b.dataset.d = String(d);
+      b.textContent = d === 2 ? 'd = 2 (Mandelbrot)' : `d = ${d}`;
+      b.addEventListener('click', () => {
+        state.degree = d;
+        state.cx = d === 2 ? DEFAULT_VIEW.cx : 0.0;
+        state.cy = 0.0;
+        state.hw = d === 2 ? DEFAULT_VIEW.hw : 1.48;
+        if (d > 2) state.activeId = 'custom';
+        mandelCache = null;
+        updateUI();
+      });
+      degreeBar.appendChild(b);
+    });
+
+    PRESETS.forEach(p => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip-btn px-3 py-1 rounded-full text-xs';
+      b.dataset.id = p.id; b.textContent = p.label;
+      b.addEventListener('click', () => {
+        state.degree = 2; state.activeId = p.id; state.cRe = p.re; state.cIm = p.im;
+        state.cx = DEFAULT_VIEW.cx; state.cy = DEFAULT_VIEW.cy; state.hw = DEFAULT_VIEW.hw;
+        mandelCache = null; updateUI();
+      });
+      chipBar.appendChild(b);
+    });
+
+    VALLEYS.forEach(v => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip-btn px-3 py-1 rounded-full text-xs';
+      b.dataset.id = v.id; b.textContent = v.label;
+      b.addEventListener('click', () => {
+        state.degree = 2; state.activeId = v.id; state.cRe = v.re; state.cIm = v.im;
+        state.cx = v.re; state.cy = v.im; state.hw = v.hw;
+        mandelCache = null; updateUI();
+      });
+      valleyBar.appendChild(b);
+    });
+
+    // Canvas interactions: click to sample c, wheel to zoom, Shift+drag to pan
+    mCanvas.addEventListener('pointerdown', e => {
+      if (e.shiftKey) {
+        dragging = true;
+        dragStart = { x: e.clientX, y: e.clientY, cx: state.cx, cy: state.cy };
+        mCanvas.setPointerCapture(e.pointerId);
+        return;
+      }
+      const rect = mCanvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      const hh = state.hw * (rect.height / rect.width);
+      state.cRe = (state.cx - state.hw) + x * (2 * state.hw);
+      state.cIm = (state.cy + hh) - y * (2 * hh);
+      state.activeId = 'custom';
+      updateUI();
+    });
+
+    mCanvas.addEventListener('pointermove', e => {
+      if (!dragging || !dragStart) return;
+      const rect = mCanvas.getBoundingClientRect();
+      const dx = ((e.clientX - dragStart.x) / rect.width) * (2 * state.hw);
+      const hh = state.hw * (rect.height / rect.width);
+      const dy = ((e.clientY - dragStart.y) / rect.height) * (2 * hh);
+      state.cx = dragStart.cx - dx;
+      state.cy = dragStart.cy + dy;
+      mandelCache = null;
+      updateUI();
+    });
+
+    mCanvas.addEventListener('pointerup', () => { dragging = false; dragStart = null; });
+
+    mCanvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const rect = mCanvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      const hh = state.hw * (rect.height / rect.width);
+      const mr = (state.cx - state.hw) + x * (2 * state.hw);
+      const mi = (state.cy + hh) - y * (2 * hh);
+      const factor = e.deltaY < 0 ? 0.72 : 1.38;
+      state.hw = Math.max(1e-5, Math.min(3.5, state.hw * factor));
+      state.cx = mr - (x - 0.5) * (2 * state.hw);
+      state.cy = mi + (y - 0.5) * (2 * state.hw * (rect.height / rect.width));
+      mandelCache = null;
+      updateUI();
+    }, { passive: false });
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      state.cx = state.cRe; state.cy = state.cIm;
+      state.hw = Math.max(1e-5, state.hw * 0.55);
+      mandelCache = null; updateUI();
+    });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      state.hw = Math.min(3.5, state.hw * 1.8);
+      mandelCache = null; updateUI();
+    });
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      state.cx = state.degree === 2 ? DEFAULT_VIEW.cx : 0;
+      state.cy = 0; state.hw = state.degree === 2 ? DEFAULT_VIEW.hw : 1.48;
+      mandelCache = null; updateUI();
+    });
+
+    inRe.addEventListener('change', () => {
+      const v = parseFloat(inRe.value);
+      if (Number.isFinite(v)) { state.cRe = v; state.activeId = 'custom'; updateUI(); }
+    });
+    inIm.addEventListener('change', () => {
+      const v = parseFloat(inIm.value);
+      if (Number.isFinite(v)) { state.cIm = v; state.activeId = 'custom'; updateUI(); }
+    });
+
+    btnRays.addEventListener('click', () => {
+      if (state.degree !== 2) { state.degree = 2; state.cx = DEFAULT_VIEW.cx; state.cy = 0; state.hw = DEFAULT_VIEW.hw; mandelCache = null; }
+      state.showRays = !state.showRays;
+      updateUI();
+    });
+
+    btnTheme.addEventListener('click', () => {
+      state.dark = !state.dark;
+      mandelCache = null;
+      updateUI();
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const out = document.createElement('canvas');
+      out.width = mCanvas.width + jCanvas.width + 24;
+      out.height = Math.max(mCanvas.height, jCanvas.height);
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = state.dark ? '#0b0f19' : '#f6f8fc';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(mCanvas, 0, 0);
+      ctx.drawImage(jCanvas, mCanvas.width + 24, 0);
+      const a = document.createElement('a');
+      a.download = `mandelbrot_d${state.degree}_${state.cRe.toFixed(3)}_${state.cIm.toFixed(3)}i.png`;
+      a.href = out.toDataURL('image/png');
+      a.click();
+    });
+
+    document.getElementById('btn-api').addEventListener('click', () => {
+      updateModalSnippets();
+      apiModal.classList.remove('hidden');
+      apiModal.classList.add('flex');
+    });
+    document.getElementById('btn-close-modal').addEventListener('click', () => {
+      apiModal.classList.add('hidden');
+      apiModal.classList.remove('flex');
+    });
+    document.getElementById('btn-copy-url').addEventListener('click', () => copyText(document.getElementById('code-url').textContent, 'URL'));
+    document.getElementById('btn-copy-iframe').addEventListener('click', () => copyText(document.getElementById('code-iframe').textContent, 'Embed code'));
+
+    // Public JavaScript API for embedding & scripting
+    window.MandelbrotAPI = {
+      setParameter(re, im) {
+        if (!Number.isFinite(re) || !Number.isFinite(im)) return;
+        state.cRe = re; state.cIm = im; state.activeId = 'custom'; updateUI();
+      },
+      setDegree(d) {
+        if (![2, 3, 4, 5].includes(d)) return;
+        state.degree = d; state.cx = d === 2 ? DEFAULT_VIEW.cx : 0; state.cy = 0; state.hw = d === 2 ? DEFAULT_VIEW.hw : 1.48;
+        mandelCache = null; updateUI();
+      },
+      zoomTo(re, im, halfW) {
+        if (!Number.isFinite(re) || !Number.isFinite(im) || !Number.isFinite(halfW)) return;
+        state.cx = re; state.cy = im; state.hw = Math.max(1e-5, Math.min(3.5, halfW));
+        mandelCache = null; updateUI();
+      },
+      toggleRays(flag) {
+        state.showRays = Boolean(flag); updateUI();
+      },
+      getState() { return { ...state }; }
+    };
+
+    // Hydrate from URL query params if present
+    (function parseQuery() {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        if (sp.has('c')) {
+          const parts = sp.get('c').split(',').map(Number);
+          if (parts.length === 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
+            state.cRe = parts[0]; state.cIm = parts[1]; state.activeId = 'custom';
+          }
+        }
+        if (sp.has('d')) {
+          const d = parseInt(sp.get('d'), 10);
+          if ([2, 3, 4, 5].includes(d)) { state.degree = d; state.cx = d === 2 ? DEFAULT_VIEW.cx : 0; }
+        }
+        if (sp.has('hw')) {
+          const hw = parseFloat(sp.get('hw'));
+          if (Number.isFinite(hw) && hw > 1e-5 && hw < 4) state.hw = hw;
+        }
+        if (sp.get('rays') === '1') state.showRays = true;
+        if (sp.get('theme') === 'dark') state.dark = true;
+      } catch (_) {}
+    })();
+
+    window.addEventListener('resize', () => { mandelCache = null; updateUI(); });
+    window.addEventListener('load', updateUI);
+  </script>
+</body>
+</html>
