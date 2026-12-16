@@ -116,9 +116,9 @@ $$
 
 Consequently:
 
-* The finite fixed points are **superattracting** ($R'(z_*) = 0$) at $k = \frac{q-1}{q+1}$ (e.g., $k = \frac{1}{3}$ for $q = 2$).
-* For $q = 2$ and $0 \le k < 1$, $\lvert R'(z_*) \rvert = \lvert \frac{3k-1}{2} \rvert < 1$, so all $3$ roots are attracting.
-* For $q = 3, k = 0$, $R'(z_*) = -1$ (period-doubling bifurcation); for $q = 4, k = 0$, $R'(z_*) = -1.5$ (repelling fixed points giving rise to attracting period-2 cycles). By Carleson & Gamelin (1993), $J(R)$ is the **common boundary** of the basins of attraction of these finite attractors.
+- The finite fixed points are **superattracting** ($`R'(z_{\ast}) = 0`$) at $`k = \frac{q-1}{q+1}`$ (e.g., $`k = \frac{1}{3}`$ for $`q = 2`$).
+- For $`q = 2`$ and $`0 \le k < 1`$, $`\lvert R'(z_{\ast}) \rvert = \left\lvert \frac{3k-1}{2} \right\rvert < 1`$, so all $`3`$ roots are attracting.
+- For $`q = 3, k = 0`$, $`R'(z_{\ast}) = -1`$ (period-doubling bifurcation); for $`q = 4, k = 0`$, $`R'(z_{\ast}) = -1.5`$ (repelling fixed points giving rise to attracting period-2 cycles). By Carleson & Gamelin (1993), $`J(R)`$ is the **common boundary** of the basins of attraction of these finite attractors.
 
 Here $\alpha(k) < 1$, so $\infty$ is an **attracting fixed point**.
 
