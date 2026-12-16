@@ -140,7 +140,7 @@ $$
 M^* = \left(\frac{\lvert (1-k)\lambda \rvert}{\lvert 1+k \rvert - 2}\right)^{\frac{1}{q+1}}.
 $$
 
-For every $z \in \mathbb{C}$ with $\lvert z \rvert > M^*$, we have $\lvert R(z) \rvert \ge h(\lvert z \rvert) > \lvert z \rvert$ and inductively $\lvert R^n(z) \rvert \to \infty$. Note the exact algebraic simplification for all real $k > 1$: since $\lvert 1 - k \rvert = k - 1$ and $\lvert 1 + k \rvert - 2 = k - 1$, the threshold simplifies to $M^* = \lvert \lambda \rvert^{\frac{1}{q+1}}$ (independent of $k$), while the asymptotic outward expansion factor $\frac{1+k}{2}$ grows linearly with $k$, compressing $J(R)$ toward the origin.
+For every $z \in \mathbb{C}$ with $\lvert z \rvert > M^{\ast}$, we have $\lvert R(z) \rvert \ge h(\lvert z \rvert) > \lvert z \rvert$ and inductively $\lvert R^n(z) \rvert \to \infty$. Note the exact algebraic simplification for all real $k > 1$: since $\lvert 1 - k \rvert = k - 1$ and $\lvert 1 + k \rvert - 2 = k - 1$, the threshold simplifies to $M^{\ast} = \lvert \lambda \rvert^{1/(q+1)}$ (independent of $k$), while the asymptotic outward expansion factor $\frac{1+k}{2}$ grows linearly with $k$, compressing $J(R)$ toward the origin.
 
 ### 2.3 Computational Algorithm for the Control Lab
 
