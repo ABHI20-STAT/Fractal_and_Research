@@ -287,17 +287,17 @@ Output: Coupled fractal canvas, reference endpoint canvases (k=0, k=1), error pl
 
 ## 4. Stability & Bifurcation Lab — Quantitative Analytics
 
-The third interactive tab computes and plots three exact analytical curves parameterized by $q \in \{1, \dots, 5\}$ and $\lvert \lambda \rvert$:
+The third interactive tab computes and plots three exact analytical curves parameterized by $`q \in \{1, \dots, 5\}`$ and $`\lvert \lambda \rvert`$:
 
-1. **Stability Exchange Diagram:** Plots $\lvert \alpha(k) \rvert = \lvert \frac{2}{1+k} \rvert$ (multiplier at $\infty$) alongside $\lvert R'(z_*) \rvert = \lvert \frac{(q+1)k - (q-1)}{2} \rvert$ (multiplier at finite roots $z_*^{q+1} = \lambda$) against the unit stability threshold $y = 1$. Visualizes the exact superstability point $k = \frac{q-1}{q+1}$ and the transcritical stability exchange at $k = 1$.
-2. **Asymptotic Synchronization Error Bound:** Plots $\frac{2T\lvert 1-k \rvert}{2 - \lvert 1-k \rvert}$ over $k \in [0, 1]$ for $T \in \{0.5, 1.0, 2.0\}$, verifying monotonic convergence to $0$ as $k \to 1$ with step contraction factor $\rho(k) = \frac{\lvert 1-k \rvert}{2} \le \frac{1}{2}$.
-3. **Critical Point Radius vs. Escape Radius:** Solving $R'(z_c) = 0$ gives $(1+k)z_c^{q+1} = q\lambda(1-k)$, hence
+1. **Stability Exchange Diagram:** Plots $`\lvert \alpha(k) \rvert = \left\lvert \frac{2}{1+k} \right\rvert`$ (multiplier at $`\infty`$) alongside $`\lvert R'(z_{\ast}) \rvert = \left\lvert \frac{(q+1)k - (q-1)}{2} \right\rvert`$ (multiplier at finite roots $`z_{\ast}^{q+1} = \lambda`$) against the unit stability threshold $`y = 1`$. Visualizes the exact superstability point $`k = \frac{q-1}{q+1}`$ and the transcritical stability exchange at $`k = 1`$.
+2. **Asymptotic Synchronization Error Bound:** Plots $`\frac{2T\lvert 1-k \rvert}{2 - \lvert 1-k \rvert}`$ over $`k \in [0, 1]`$ for $`T \in \{0.5, 1.0, 2.0\}`$, verifying monotonic convergence to $`0`$ as $`k \to 1`$ with step contraction factor $`\rho(k) = \frac{\lvert 1-k \rvert}{2} \le \frac{1}{2}`$.
+3. **Critical Point Radius vs. Escape Radius:** Solving $`R'(z_c) = 0`$ gives $`(1+k)z_c^{q+1} = q\lambda(1-k)`$, hence
 
 $$
 \lvert z_c(k) \rvert = \left\lvert \frac{q(1-k)}{1+k}\lambda \right\rvert^{\frac{1}{q+1}}.
 $$
 
-The chart compares $\lvert z_c(k) \rvert$ against the constant escape threshold $M^*(k) = \lvert \lambda \rvert^{\frac{1}{q+1}}$ for $k > 1$.
+The chart compares $`\lvert z_c(k) \rvert`$ against the constant escape threshold $`M^{\ast}(k) = \lvert \lambda \rvert^{1/(q+1)}`$ for $`k > 1`$.
 
 ## 5. Interactive Web Architecture & Performance Engineering
 
