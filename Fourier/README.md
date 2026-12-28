@@ -324,10 +324,12 @@ Single-pass Color Dodge sketches frequently wash out skin midtones to flat white
 $$L(x, y) = 0.299 R + 0.587 G + 0.114 B, \qquad \tilde{L}(x, y) = \mathrm{clip}_{[0, 255]}\!\left(\frac{L(x, y) - p_{2\%}}{\max(24,\, p_{98\%} - p_{2\%})} \cdot 255\right).$$
 
 2. **Two-Pass Separable Box Blur Approximation to Gaussian Filtering:** A 1D uniform box kernel on $`\{-r, \dots, r\}`$ (width $`w = 2r + 1`$) has variance $`\sigma_1^2 = \frac{w^2 - 1}{12} = \frac{1}{3} r(r+1)`$. By the Central Limit Theorem, convolving twice horizontally and twice vertically approximates an isotropic Gaussian of variance $`\sigma^2 = 2\sigma_1^2 = \frac{2}{3} r(r+1)`$ in strict $`O(WH)`$ time independent of radius $`r`$ via sliding-window prefix accumulation.
-3. **Dual-Scale Color Dodge & Velvety Gamma Tone Multiplication:** With inverted luminance $`I_{\text{inv}} = 255 - \tilde{L}`$, fine blur $`B_{\text{fine}}`$ ($`r_{\text{fine}} = \max(4, \mathrm{round}(0.011 \min(W, H)))`$), wide sculptural blur $`B_{\text{wide}}`$ ($`r_{\text{wide}} = \max(14, \mathrm{round}(0.042 \min(W, H)))`$), and lightly smoothed tone $`L_{\text{soft}}`$ ($`r = 2`$):
-$$
-D_{\text{fine}} = \min\!\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{fine}})}\right), \qquad D_{\text{wide}} = \min\!\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{wide}})}\right),
-$$
+
+3. **Dual-Scale Color Dodge & Velvety Gamma Tone Multiplication:** With inverted luminance $`I_{\text{inv}} = 255 - \tilde{L}`$, fine blur $`B_{\text{fine}}`$ with $`r_{\text{fine}} = \max(4,\, \mathrm{round}(0.011 \min(W, H)))`$, wide sculptural blur $`B_{\text{wide}}`$ with $`r_{\text{wide}} = \max(14,\, \mathrm{round}(0.042 \min(W, H)))`$, and lightly smoothed tone $`L_{\text{soft}}`$ with $`r = 2`$:
+
+   $$
+   D_{\text{fine}} = \min\!\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{fine}})}\right), \qquad D_{\text{wide}} = \min\!\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{wide}})}\right),
+   $$
 
 $$
 T = 255 \left(\frac{L_{\text{soft}}}{255}\right)^{0.58}, \qquad v_0 = \left[\left(\frac{0.52 D_{\text{fine}} + 0.48 D_{\text{wide}}}{255}\right)\!\left(0.36 + 0.64 \frac{T}{255}\right)\right]^{1.28}.
