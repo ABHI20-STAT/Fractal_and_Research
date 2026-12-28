@@ -303,13 +303,13 @@ The final tip lands on $`z_1 = 0 + 2i`$ with zero floating-point drift.
 
 For the 3-point complex triangle $`z_0 = 1,\; z_1 = i,\; z_2 = -1`$, Bluestein's algorithm selects convolution length $`M = 8 \ge 2(3) - 1 = 5`$ and chirp sequence $`e^{-i \pi n^2 / 3}`$. Evaluating the zero-padded Radix-2 circular convolution and dividing by $`N = 3`$ yields exact normalized harmonics:
 
-| Index $`k`$ | Wrapped $`\omega_k`$ | Exact Closed Form $`c_k`$ | Numerical Value | Amplitude $`|c_k|`$ | Energy $`|c_k|^2`$ |
+| Index $`k`$ | Wrapped $`\omega_k`$ | Exact Closed Form $`c_k`$ | Numerical Value | Amplitude $`\lvert c_k \rvert`$ | Energy $`\lvert c_k \rvert^2`$ |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| `0` | `0` | $`\dfrac{1}{3} i`$ | $`0.000000 + 0.333333i`$ | `0.333333` | `0.111111` |
-| `1` | `+1` | $`\dfrac{3 + \sqrt{3}}{6} - \dfrac{1 + \sqrt{3}}{6} i`$ | $`0.788675 - 0.455342i`$ | `0.910684` | `0.829345` |
-| `2` | `-1` | $`\dfrac{3 - \sqrt{3}}{6} + \dfrac{\sqrt{3} - 1}{6} i`$ | $`0.211325 + 0.122008i`$ | `0.244017` | `0.059544` |
+| `0` | `0` | $`\frac{1}{3} i`$ | $`0.000000 + 0.333333i`$ | `0.333333` | `0.111111` |
+| `1` | `+1` | $`\frac{3 + \sqrt{3}}{6} - \frac{1 + \sqrt{3}}{6} i`$ | $`0.788675 - 0.455342i`$ | `0.910684` | `0.829345` |
+| `2` | `-1` | $`\frac{3 - \sqrt{3}}{6} + \frac{\sqrt{3} - 1}{6} i`$ | $`0.211325 + 0.122008i`$ | `0.244017` | `0.059544` |
 
-**Parseval Verification:** $`\frac{1}{3}\big(|1|^2 + |i|^2 + |-1|^2\big) = 1.000000 = 0.111111 + 0.829345 + 0.059544`$.
+**Parseval Verification:** $`\frac{1}{3}\big(\lvert 1 \rvert^2 + \lvert i \rvert^2 + \lvert -1 \rvert^2\big) = 1.000000 = 0.111111 + 0.829345 + 0.059544`$.
 
 ---
 
@@ -321,13 +321,10 @@ Single-pass Color Dodge sketches frequently wash out skin midtones to flat white
 
 1. **ITU-R BT.601 Luminance & Percentile Auto-Leveling ($`2\%\text{–}98\%`$):**
 
-$$
-L(x, y) = 0.299 R + 0.587 G + 0.114 B, \qquad \tilde{L}(x, y) = \operatorname{clip}_{[0, 255]}\!\left(\frac{L(x, y) - p_{2\%}}{\max(24,\, p_{98\%} - p_{2\%})} \cdot 255\right).
-$$
+$$L(x, y) = 0.299 R + 0.587 G + 0.114 B, \qquad \tilde{L}(x, y) = \mathrm{clip}_{[0, 255]}\!\left(\frac{L(x, y) - p_{2\%}}{\max(24,\, p_{98\%} - p_{2\%})} \cdot 255\right).$$
 
 2. **Two-Pass Separable Box Blur Approximation to Gaussian Filtering:** A 1D uniform box kernel on $`\{-r, \dots, r\}`$ (width $`w = 2r + 1`$) has variance $`\sigma_1^2 = \frac{w^2 - 1}{12} = \frac{1}{3} r(r+1)`$. By the Central Limit Theorem, convolving twice horizontally and twice vertically approximates an isotropic Gaussian of variance $`\sigma^2 = 2\sigma_1^2 = \frac{2}{3} r(r+1)`$ in strict $`O(WH)`$ time independent of radius $`r`$ via sliding-window prefix accumulation.
-3. **Dual-Scale Color Dodge & Velvety Gamma Tone Multiplication:** With inverted luminance $`I_{\text{inv}} = 255 - \tilde{L}`$, fine blur $`B_{\text{fine}}`$ ($`r_{\text{fine}} = \max(4, \operatorname{round}(0.011 \min(W, H)))`$), wide sculptural blur $`B_{\text{wide}}`$ ($`r_{\text{wide}} = \max(14, \operatorname{round}(0.042 \min(W, H)))`$), and lightly smoothed tone $`L_{\text{soft}}`$ ($`r = 2`$):
-
+3. **Dual-Scale Color Dodge & Velvety Gamma Tone Multiplication:** With inverted luminance $`I_{\text{inv}} = 255 - \tilde{L}`$, fine blur $`B_{\text{fine}}`$ ($`r_{\text{fine}} = \max(4, \mathrm{round}(0.011 \min(W, H)))`$), wide sculptural blur $`B_{\text{wide}}`$ ($`r_{\text{wide}} = \max(14, \mathrm{round}(0.042 \min(W, H)))`$), and lightly smoothed tone $`L_{\text{soft}}`$ ($`r = 2`$):
 $$
 D_{\text{fine}} = \min\!\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{fine}})}\right), \qquad D_{\text{wide}} = \min\!\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{wide}})}\right),
 $$
@@ -336,10 +333,10 @@ $$
 T = 255 \left(\frac{L_{\text{soft}}}{255}\right)^{0.58}, \qquad v_0 = \left[\left(\frac{0.52 D_{\text{fine}} + 0.48 D_{\text{wide}}}{255}\right)\!\left(0.36 + 0.64 \frac{T}{255}\right)\right]^{1.28}.
 $$
 
-4. **Warm Archival Charcoal LUT & Alpha Preservation:** Adding deterministic hash paper-tooth grain $`g(x, y) \in [-0.01176, +0.01295]`$, clamping $`v = \operatorname{clip}_{[0, 1]}(v_0 + g(x, y))`$, and mapping $`v \in [0, 1]`$ linearly from charcoal `#191513` (`(25, 21, 19)`) to archival cream `#f5efe6` (`(245, 239, 230)`):
+4. **Warm Archival Charcoal LUT & Alpha Preservation:** Adding deterministic hash paper-tooth grain $`g(x, y) \in [-0.01176, +0.01295]`$, clamping $`v = \mathrm{clip}_{[0, 1]}(v_0 + g(x, y))`$, and mapping $`v \in [0, 1]`$ linearly from charcoal `#191513` (`(25, 21, 19)`) to archival cream `#f5efe6` (`(245, 239, 230)`):
 
 $$
-(R_{\text{sk}}, G_{\text{sk}}, B_{\text{sk}}, A_{\text{sk}}) = \big(\operatorname{round}(25 + 220 v),\; \operatorname{round}(21 + 218 v),\; \operatorname{round}(19 + 211 v),\; A_{\text{src}}\big).
+(R_{\text{sk}}, G_{\text{sk}}, B_{\text{sk}}, A_{\text{sk}}) = \big(\mathrm{round}(25 + 220 v),\; \mathrm{round}(21 + 218 v),\; \mathrm{round}(19 + 211 v),\; A_{\text{src}}\big).
 $$
 
 #### Worked Example 3 — Graphite Synthesis on Dark Iris vs. Cheek Midtone Pixels ($`g(x, y) = 0`$)
