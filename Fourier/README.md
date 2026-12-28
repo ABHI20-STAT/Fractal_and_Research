@@ -120,12 +120,20 @@ $$
 
 Therefore, $`\operatorname{MSE}(\mathcal{S})`$ is minimized by choosing $`\mathcal{S} = \{\pi(1), \dots, \pi(K)\}`$, where the bijection $`\pi : \{1, \dots, N\} \to \{0, \dots, N-1\}`$ sorts the harmonics in descending order of amplitude $`r_{\pi(1)} \ge r_{\pi(2)} \ge \dots \ge r_{\pi(N)}`$. This is why `computeDFT()` sorts `specOrder` by `specAmp[b] - specAmp[a]` before constructing the epicycle chain.
 
+**Corollary (Optimal Epicycle Subset).** Define the harmonic amplitudes $`r_k = |c_k|`$ and phases $`\phi_k = \mathrm{atan2}(\mathrm{Im}\, c_k, \mathrm{Re}\, c_k)`$. Let $`\mathcal{S} \subseteq \{0, \dots, N-1\}`$ be any index subset of cardinality $`|\mathcal{S}| = K`$, and let $`\mathbf{z}_{\mathcal{S}} \in \mathbb{C}^N`$ denote the truncated reconstruction with components $`(\mathbf{z}_{\mathcal{S}})_n = z_{\mathcal{S}}(t_n) = \sum_{k \in \mathcal{S}} c_k e^{i \omega_k t_n}`$. By Parseval's identity applied to the residual $`\mathbf{z} - \mathbf{z}_{\mathcal{S}}`$, the mean-squared geometric error is:
+
+$$
+\mathrm{MSE}(\mathcal{S}) = \frac{1}{N} \sum_{n=0}^{N-1} \left|z_n - z_{\mathcal{S}}(t_n)\right|^2 = \sum_{k \notin \mathcal{S}} |c_k|^2 = \sum_{k \notin \mathcal{S}} r_k^2.
+$$
+
+Therefore, $`\mathrm{MSE}(\mathcal{S})`$ is minimized by choosing $`\mathcal{S} = \{\pi(1), \dots, \pi(K)\}`$, where the bijection $`\pi : \{1, \dots, N\} \to \{0, \dots, N-1\}`$ sorts the harmonics in descending order of amplitude $`r_{\pi(1)} \ge r_{\pi(2)} \ge \dots \ge r_{\pi(N)}`$. This is why `computeDFT()` sorts `specOrder` by `specAmp[b] - specAmp[a]` before constructing the epicycle chain.
+
 ### 1.5 Geometric Epicycle Chain & Exact Residual Closing Vector
 
 Expressing each sorted harmonic in polar form $`c_{\pi(j)} = r_{\pi(j)} e^{i \phi_{\pi(j)}}`$, let $`N_{\text{top}} = \min(N, 512)`$ denote the stored top-harmonic list (`state.fourier.length`), let the scaled active harmonic count be:
 
 $$
-K_{\text{eff}} = \max\!\left(3,\, \operatorname{round}\!\left(\frac{\min(K_{\text{custom}}, N_{\text{custom}})}{N_{\text{custom}}} N_{\text{top}}\right)\right),
+K_{\text{eff}} = \max\!\left(3,\, \mathrm{round}\!\left(\frac{\min(K_{\text{custom}}, N_{\text{custom}})}{N_{\text{custom}}} N_{\text{top}}\right)\right),
 $$
 
 and let $`K_{\text{vis}} = \min(K_{\text{eff}}, N_{\text{top}}, 180)`$ be the visible epicycle count. The rotating epicycle chain at phase $`t \in [0, 2\pi]`$ is defined recursively by:
@@ -134,14 +142,13 @@ $$
 P_0(t) = 0, \qquad P_j(t) = P_{j-1}(t) + r_{\pi(j)} e^{i\left(\omega_{\pi(j)} t + \phi_{\pi(j)}\right)}, \qquad j = 1, 2, \dots, K_{\text{vis}}.
 $$
 
-Because harmonics with rank $j > 180$ have sub-pixel radii individually ($`r_{\pi(j)} \cdot s < 0.3\text{ px}`$, where $`s`$ is the viewport scale factor) yet sum coherently to sharp features (irises, eyelashes, teeth), `evaluateEpicycles()` appends a single **exact residual closing vector** whenever $`|\Delta(t)| > 10^{-4}`$:
+Because harmonics with rank $`j > 180`$ have sub-pixel radii individually ($`r_{\pi(j)} \cdot s < 0.3\text{ px}`$, where $`s`$ is the viewport scale factor) yet sum coherently to sharp features (irises, eyelashes, teeth), `evaluateEpicycles()` appends a single **exact residual closing vector** whenever $`|\Delta(t)| > 10^{-4}`$:
 
 $$
 \Delta(t) = z_{\text{exact}}(t) - P_{K_{\text{vis}}}(t), \qquad P_{K_{\text{vis}}+1}(t) = P_{K_{\text{vis}}}(t) + \Delta(t) = z_{\text{exact}}(t).
 $$
 
 This preserves $`O(1)`$ per-frame epicycle drawing cost while guaranteeing zero geometric gap between the final rotating vector and the glowing stylus tip.
-
 ---
 
 ## 2. Fast Fourier Transform Algorithms & Complexity Analysis
