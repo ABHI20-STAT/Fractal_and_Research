@@ -282,7 +282,7 @@ $$
 \text{Frequency-Domain Energy:}\quad \sum_{k=0}^{3} |c_k|^2 = 0.0625 + 1.5625 + 0.0625 + 0.0625 = 1.750000.
 $$
 
-Retaining the top $`K = 2`$ amplitude-sorted harmonics ($`\omega_1 = +1`$ and $`\omega_0 = 0`$) leaves an exact mean-squared error of $`\operatorname{MSE}(K=2) = 0.0625 + 0.0625 = 0.125000`$ (RMS error $`\sqrt{0.125} \approx 0.353553`$).
+Retaining the top $`K = 2`$ amplitude-sorted harmonics ($`\omega_1 = +1`$ and $`\omega_0 = 0`$) leaves an exact mean-squared error of $`\mathrm{MSE}(K=2) = 0.0625 + 0.0625 = 0.125000`$ (RMS error $`\sqrt{0.125} \approx 0.353553`$).
 
 **Step 6 — Epicycle Joint Chain Verification at $`t = \pi/2`$ (Node $`n = 1`$):**
 
