@@ -113,13 +113,13 @@ $$
 \frac{1}{N} \sum_{n=0}^{N-1} |z_n|^2 = \left\langle \sum_{j=0}^{N-1} c_j \mathbf{e}_j,\, \sum_{k=0}^{N-1} c_k \mathbf{e}_k \right\rangle_N = \sum_{j=0}^{N-1} \sum_{k=0}^{N-1} c_j \overline{c_k} \underbrace{\langle \mathbf{e}_j, \mathbf{e}_k \rangle_N}_{\delta_{jk}} = \sum_{k=0}^{N-1} |c_k|^2. \qquad \square
 $$
 
-**Corollary (Optimal Epicycle Subset).** Define the harmonic amplitudes $`r_k = |c_k|`$ and phases $`\phi_k = \operatorname{atan2}(\operatorname{Im} c_k, \operatorname{Re} c_k)`$. Let $`\mathcal{S} \subseteq \{0, \dots, N-1\}`$ be any index subset of cardinality $`|\mathcal{S}| = K`$, and let $`\mathbf{z}_{\mathcal{S}} \in \mathbb{C}^N`$ denote the truncated reconstruction with components $`(\mathbf{z}_{\mathcal{S}})_n = z_{\mathcal{S}}(t_n) = \sum_{k \in \mathcal{S}} c_k e^{i \omega_k t_n}`$. By Parseval's identity applied to the residual $`\mathbf{z} - \mathbf{z}_{\mathcal{S}}`$, the mean-squared geometric error is:
+**Corollary (Optimal Epicycle Subset).** Define the harmonic amplitudes $`r_k = |c_k|`$ and phases $`\phi_k = \mathrm{atan2}(\mathrm{Im}\, c_k, \mathrm{Re}\, c_k)`$. Let $`\mathcal{S} \subseteq \{0, \dots, N-1\}`$ be any index subset of cardinality $`|\mathcal{S}| = K`$, and let $`\mathbf{z}_{\mathcal{S}} \in \mathbb{C}^N`$ denote the truncated reconstruction with components $`(\mathbf{z}_{\mathcal{S}})_n = z_{\mathcal{S}}(t_n) = \sum_{k \in \mathcal{S}} c_k e^{i \omega_k t_n}`$. By Parseval's identity applied to the residual $`\mathbf{z} - \mathbf{z}_{\mathcal{S}}`$, the mean-squared geometric error is:
 
 $$
-\operatorname{MSE}(\mathcal{S}) = \frac{1}{N} \sum_{n=0}^{N-1} \left|z_n - z_{\mathcal{S}}(t_n)\right|^2 = \sum_{k \notin \mathcal{S}} |c_k|^2 = \sum_{k \notin \mathcal{S}} r_k^2.
+\mathrm{MSE}(\mathcal{S}) = \frac{1}{N} \sum_{n=0}^{N-1} \left|z_n - z_{\mathcal{S}}(t_n)\right|^2 = \sum_{k \notin \mathcal{S}} |c_k|^2 = \sum_{k \notin \mathcal{S}} r_k^2.
 $$
 
-Therefore, $`\operatorname{MSE}(\mathcal{S})`$ is minimized by choosing $`\mathcal{S} = \{\pi(1), \dots, \pi(K)\}`$, where the bijection $`\pi : \{1, \dots, N\} \to \{0, \dots, N-1\}`$ sorts the harmonics in descending order of amplitude $`r_{\pi(1)} \ge r_{\pi(2)} \ge \dots \ge r_{\pi(N)}`$. This is why `computeDFT()` sorts `specOrder` by `specAmp[b] - specAmp[a]` before constructing the epicycle chain.
+Therefore, $`\mathrm{MSE}(\mathcal{S})`$ is minimized by choosing $`\mathcal{S} = \{\pi(1), \dots, \pi(K)\}`$, where the permutation $`\pi : \{1, \dots, N\} \to \{0, \dots, N-1\}`$ sorts harmonics in descending order of amplitude $`r_{\pi(1)} \ge r_{\pi(2)} \ge \dots \ge r_{\pi(N)}`$. This is why `computeDFT()` sorts `specOrder` by `specAmp[b] - specAmp[a]` before constructing the epicycle chain.
 
 **Corollary (Optimal Epicycle Subset).** Define the harmonic amplitudes $`r_k = |c_k|`$ and phases $`\phi_k = \mathrm{atan2}(\mathrm{Im}\, c_k, \mathrm{Re}\, c_k)`$. Let $`\mathcal{S} \subseteq \{0, \dots, N-1\}`$ be any index subset of cardinality $`|\mathcal{S}| = K`$, and let $`\mathbf{z}_{\mathcal{S}} \in \mathbb{C}^N`$ denote the truncated reconstruction with components $`(\mathbf{z}_{\mathcal{S}})_n = z_{\mathcal{S}}(t_n) = \sum_{k \in \mathcal{S}} c_k e^{i \omega_k t_n}`$. By Parseval's identity applied to the residual $`\mathbf{z} - \mathbf{z}_{\mathcal{S}}`$, the mean-squared geometric error is:
 
