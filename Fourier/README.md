@@ -382,7 +382,7 @@ $$
 G_x &= -180 + 42 - 2(178) + 2(38) - 175 + 40 = -553.00, \\
 G_y &= -180 - 2(176) - 42 + 175 + 2(168) + 40 = -23.00, \\
 |\nabla S_1| &= \sqrt{(-553)^2 + (-23)^2} = 553.4781, \\
-\theta &= \operatorname{atan2}(-23, -553) + 180^\circ \approx -177.62^\circ + 180^\circ = 2.38^\circ.
+\theta &= \mathrm{atan2}(-23, -553) + 180^\circ \approx -177.62^\circ + 180^\circ = 2.38^\circ.
 \end{aligned}
 $$
 
