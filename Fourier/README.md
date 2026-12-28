@@ -134,7 +134,7 @@ Therefore, $`\mathrm{MSE}(\mathcal{S})`$ is minimized by choosing $`\mathcal{S} 
 Expressing each sorted harmonic in polar form $`c_{\pi(j)} = r_{\pi(j)} e^{i \phi_{\pi(j)}}`$, let $`N_{\text{top}} = \min(N, 512)`$ denote the stored top-harmonic list (`state.fourier.length`), let the scaled active harmonic count be:
 
 $$
-K_{\text{eff}} = \max\!\left(3,\, \mathrm{round}\!\left(\frac{\min(K_{\text{custom}}, N_{\text{custom}})}{N_{\text{custom}}} N_{\text{top}}\right)\right),
+K_{\text{eff}} = \max\!\left(3,\, \mathrm{round}\left(\frac{\min(K_{\text{custom}}, N_{\text{custom}})}{N_{\text{custom}}} N_{\text{top}}\right)\right),
 $$
 
 and let $`K_{\text{vis}} = \min(K_{\text{eff}}, N_{\text{top}}, 180)`$ be the visible epicycle count. The rotating epicycle chain at phase $`t \in [0, 2\pi]`$ is defined recursively by:
@@ -223,7 +223,7 @@ e^{+i \frac{\pi}{N} (M - n)^2}, & M - N < n < M, \\
 \end{cases}
 $$
 
-the circular convolution $`(\tilde{a} \circledast \tilde{b})_k = \mathrm{IFFT}_M\!\big(\mathrm{FFT}_M(\tilde{a}) \odot \mathrm{FFT}_M(\tilde{b})\big)_k`$ coincides identically with $`\sum_{n=0}^{N-1} a_n b_{k-n}`$ for all $`0 \le k < N`$. Multiplying by $`e^{-i \frac{\pi}{N} k^2}`$ evaluates the exact DFT in $`O(N \log N)`$ time for *any* integer $`N \ge 2`$.
+the circular convolution $`(\tilde{a} \circledast \tilde{b})_k = \mathrm{IFFT}_M\big(\mathrm{FFT}_M(\tilde{a}) \odot \mathrm{FFT}_M(\tilde{b})\big)_k`$ coincides identically with $`\sum_{n=0}^{N-1} a_n b_{k-n}`$ for all $`0 \le k < N`$. Multiplying by $`e^{-i \frac{\pi}{N} k^2}`$ evaluates the exact DFT in $`O(N \log N)`$ time for *any* integer $`N \ge 2`$.
 
 ---
 
