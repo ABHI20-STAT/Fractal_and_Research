@@ -112,7 +112,7 @@ $$
 \frac{1}{N} \sum_{n=0}^{N-1} |z_n|^2 = \left\langle \sum_{j=0}^{N-1} c_j \mathbf{e}_j,\, \sum_{k=0}^{N-1} c_k \mathbf{e}_k \right\rangle_N = \sum_{j=0}^{N-1} \sum_{k=0}^{N-1} c_j \overline{c_k} \underbrace{\langle \mathbf{e}_j, \mathbf{e}_k \rangle_N}_{\delta_{jk}} = \sum_{k=0}^{N-1} |c_k|^2. \qquad \square
 $$
 
-**Corollary (Optimal $`K`$-Epicycle Subset).** Define the harmonic amplitudes $`r_k = |c_k|`$ and phases $`\phi_k = \operatorname{atan2}(\operatorname{Im} c_k, \operatorname{Re} c_k)`$. Let $`\mathcal{S} \subset \{0, \dots, N-1\}`$ be any subset of cardinality $`|\mathcal{S}| = K`$ and $`z_{\mathcal{S}}(t_n) = \sum_{k \in \mathcal{S}} c_k e^{i \omega_k t_n}`$ be the truncated reconstruction. By Parseval's identity applied to the residual $`\mathbf{z} - \mathbf{z}_{\mathcal{S}}`$, the mean-squared geometric error is:
+**Corollary (Optimal $`K`$-Epicycle Subset).** Define the harmonic amplitudes $r_k = |c_k|$ and phases $\phi_k = \operatorname{atan2}(\operatorname{Im} c_k, \operatorname{Re} c_k)$. Let $\mathcal{S} \subset \{0, \dots, N-1\}$ be any subset of cardinality $|\mathcal{S}| = K$ and $z_{\mathcal{S}}(t_n) = \sum_{k \in \mathcal{S}} c_k e^{i \omega_k t_n}$ be the truncated reconstruction. By Parseval's identity applied to the residual $\mathbf{z} - \mathbf{z}_{\mathcal{S}}$, the mean-squared geometric error is:
 
 $$
 \operatorname{MSE}(\mathcal{S}) = \frac{1}{N} \sum_{n=0}^{N-1} \left|z_n - z_{\mathcal{S}}(t_n)\right|^2 = \sum_{k \notin \mathcal{S}} |c_k|^2 = \sum_{k \notin \mathcal{S}} r_k^2.
