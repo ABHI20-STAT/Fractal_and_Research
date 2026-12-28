@@ -263,9 +263,9 @@ X_3 &= s_1 - (-i) s_3 = 2 - 3 = -1.
 \end{aligned}
 $$
 
-**Step 4 — Normalization ($`c_k = X_k / 4`$) & Centered Frequency Wrapping:**
+**Step 4 — Normalization** ($`c_k = X_k / 4`$) **& Centered Frequency Wrapping:**
 
-| Raw Index $`k`$ | Wrapped $`\omega_k`$ | Coefficient $`c_k = X_k / 4`$ | Radius $`r_k = |c_k|`$ | Phase $`\phi_k`$ (rad) | Energy $`|c_k|^2`$ |
+| Raw Index $`k`$ | Wrapped $`\omega_k`$ | Coefficient $`c_k = X_k / 4`$ | Radius $`r_k = \lvert c_k \rvert`$ | Phase $`\phi_k`$ (rad) | Energy $`\lvert c_k \rvert^2`$ |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | `0` | `0` | $`0.00 + 0.25i`$ | `0.250000` | $`+\pi/2 \approx +1.570796`$ | `0.062500` |
 | `1` | `+1` | $`1.25 + 0.00i`$ | `1.250000` | $`0.000000`$ | `1.562500` |
