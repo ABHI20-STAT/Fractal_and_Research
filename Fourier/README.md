@@ -322,7 +322,7 @@ Single-pass Color Dodge sketches frequently wash out skin midtones to flat white
 1. **ITU-R BT.601 Luminance & Percentile Auto-Leveling (2%–98%):**
 
 $$
-L(x, y) = 0.299 R + 0.587 G + 0.114 B, \qquad \tilde{L}(x, y) = \mathrm{clip}_{[0, 255]}\!\left(\frac{L(x, y) - p_{2\%}}{\max(24,\, p_{98\%} - p_{2\%})} \cdot 255\right).
+L(x, y) = 0.299 R + 0.587 G + 0.114 B, \qquad \tilde{L}(x, y) = \mathrm{clip}_{[0, 255]}\left(\frac{L(x, y) - p_{0.02}}{\max(24, p_{0.98} - p_{0.02})} \cdot 255\right).
 $$
 
 2. **Two-Pass Separable Box Blur Approximation to Gaussian Filtering:** A 1D uniform box kernel on $`\{-r, \dots, r\}`$ (width $`w = 2r + 1`$) has variance $`\sigma_1^2 = \frac{w^2 - 1}{12} = \frac{1}{3} r(r+1)`$. By the Central Limit Theorem, convolving twice horizontally and twice vertically approximates an isotropic Gaussian of variance $`\sigma^2 = 2\sigma_1^2 = \frac{2}{3} r(r+1)`$ in strict $`O(WH)`$ time independent of radius $`r`$ via sliding-window prefix accumulation.
