@@ -397,10 +397,16 @@ $$
 After 8-connected directional tracing (bonus $`1.45\times`$ for $`0^\circ`$ continuation, $`1.25\times`$ for $`45^\circ`$ turns), each chain $`C`$ of length $`|C| \ge 5`$ with centroid $`(\bar{x}, \bar{y})`$ is scored by:
 
 $$
-\operatorname{Score}(C) = |C|^{1.18} \cdot \left(\frac{1}{|C|} \sum_{p \in C} E(p)\right)^{0.75} \cdot w_{\text{focus}}(\bar{x}, \bar{y}),
+\mathrm{Score}(C) = |C|^{1.18} \cdot \left(\frac{1}{|C|} \sum_{p \in C} E(p)\right)^{0.75} \cdot w_{\text{focus}}(\bar{x}, \bar{y}),
 $$
 
-where in **Portrait** mode $`w_{\text{focus}}(\bar{x}, \bar{y}) = 0.14 + 0.86 \exp\!\left(-1.15\left[\frac{(\bar{x}/W - 0.50)^2}{0.14} + \frac{(\bar{y}/H - 0.48)^2}{0.18}\right]\right)`$ suppresses outdoor background clutter (leaves, fences) while preserving facial anatomy.
+where in **Portrait** mode 
+
+$$
+`w_{\text{focus}}(\bar{x}, \bar{y}) = 0.14 + 0.86 \exp\!\left(-1.15\left[\frac{(\bar{x}/W - 0.50)^2}{0.14} + \frac{(\bar{y}/H - 0.48)^2}{0.18}\right]\right)`
+$$ 
+
+suppresses outdoor background clutter (leaves, fences) while preserving facial anatomy.
 
 **Chaikin Corner-Cutting Subdivision.** Every retained chain $`\{P_0, \dots, P_{m-1}\}`$ undergoes one pass of Chaikin's subdivision scheme:
 
