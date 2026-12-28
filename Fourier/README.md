@@ -29,6 +29,7 @@ To maintain strict mathematical consistency across derivations, algorithms, and 
 | $`M`$ | $`2^{\lceil \log_2(2N-1) \rceil}`$ | Zero-padded power-of-two convolution length for Bluestein's algorithm |
 | $`E(x, y)`$ | $`\mathbb{R}_{\ge 0}`$ | Hybrid Sobel + XDoG edge strength response |
 | $`\rho_{\text{target}}`$ | $`\mathbb{R}_{>0}`$ | Target crop aspect ratio ($`\text{width} / \text{height}`$) |
+| $`\omega_k, r_k, \phi_k`$ | $`\mathbb{Z},\, \mathbb{R}_{\ge 0},\, (-\pi, \pi]`$ | Wrapped angular frequency, amplitude $`\vert{}c_k\vert{}`$, and phase $`\mathrm{atan2}(\mathrm{Im}\, c_k, \mathrm{Re}\, c_k)`$ |
 
 ### 1.1 Complex-Plane Embedding & Aspect-Preserving Normalization
 
