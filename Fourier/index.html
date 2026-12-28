@@ -1,0 +1,3830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fourier Portrait Animator — Mathematical Drawing Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background-color: #090b12;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    .font-serif-display {
+      font-family: var(--font-serif);
+    }
+    .font-mono-math {
+      font-family: var(--font-mono);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #f43f5e;
+      border: 2px solid #fff1f2;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(244, 63, 94, 0.55);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    .glass-panel {
+      background: rgba(15, 19, 32, 0.84);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .drop-active {
+      border-color: #f43f5e !important;
+      background: rgba(244, 63, 94, 0.14) !important;
+    }
+    canvas {
+      touch-action: none;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="w-full border-b border-slate-800/80 bg-[#0c0f1a]/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 via-pink-500 to-amber-400 flex items-center justify-center shadow-lg shadow-rose-500/25 shrink-0">
+          <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white truncate">
+            Fourier Portrait Animator
+          </h1>
+          <p class="text-xs text-slate-400 truncate hidden sm:block">
+            Mathematical Drawing Studio for any uploaded image &nbsp;·&nbsp; <span class="font-mono-math text-rose-300/90">z(t) = Σ cₖ e^(iωₖt)</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnUploadTop" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs sm:text-sm font-medium transition shadow-md shadow-rose-500/20 cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Upload Image</span>
+        </button>
+        <button id="btnSnapshot" type="button" title="Download PNG Snapshot" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition cursor-pointer">
+          <i data-lucide="camera" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Save PNG</span>
+        </button>
+        <button id="btnRecord" type="button" title="Record WebM Video Clip" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition cursor-pointer">
+          <i data-lucide="video" class="w-4 h-4 text-rose-400"></i>
+          <span id="recordLabel" class="hidden md:inline">Record</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- Left / Main Canvas Stage -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+      <!-- Canvas Container -->
+      <div id="stageWrapper" class="relative w-full rounded-2xl overflow-hidden border border-slate-800/90 bg-[#06080f] shadow-2xl">
+        <div class="relative w-full aspect-[4/3] sm:aspect-[16/11] min-h-[320px] max-h-[680px]">
+          <canvas id="mainCanvas" class="w-full h-full block"></canvas>
+
+          <!-- Top-Left Status Pills -->
+          <div class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
+            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-slate-700/70 backdrop-blur-md text-[11px] font-medium text-slate-200">
+              <span id="statusDot" class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+              <span id="modeBadge">Butterfly Curve</span>
+            </div>
+            <div class="px-2.5 py-1 rounded-full bg-slate-950/75 border border-slate-700/70 backdrop-blur-md text-[11px] font-mono-math text-rose-300">
+              <span id="harmonicBadge">N = 512 · K = 512</span>
+            </div>
+            <div id="drawHintPill" class="hidden px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-[11px] text-amber-200 backdrop-blur-md">
+              Click &amp; drag on canvas to draw a closed shape
+            </div>
+          </div>
+
+          <!-- Top-Right Canvas Camera Controls -->
+          <div class="absolute top-3 right-3 flex items-center gap-1.5">
+            <button id="btnZoomFollow" type="button" title="Toggle Camera Follow Tip" class="p-2 rounded-lg bg-slate-950/75 hover:bg-slate-800 border border-slate-700/70 text-slate-300 hover:text-white backdrop-blur-md transition cursor-pointer">
+              <i data-lucide="focus" class="w-4 h-4"></i>
+            </button>
+            <button id="btnResetView" type="button" title="Reset Zoom &amp; View" class="p-2 rounded-lg bg-slate-950/75 hover:bg-slate-800 border border-slate-700/70 text-slate-300 hover:text-white backdrop-blur-md transition cursor-pointer">
+              <i data-lucide="maximize-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Processing Overlay -->
+          <div id="processingOverlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center gap-2 z-20">
+            <div class="w-9 h-9 rounded-full border-2 border-rose-500/30 border-t-rose-400 animate-spin"></div>
+            <p id="processingText" class="text-xs font-medium text-rose-100">Extracting high-precision contours &amp; FFT...</p>
+          </div>
+
+          <!-- Bottom Caption Overlay -->
+          <div id="dedicationOverlay" class="absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-slate-950/60 border border-white/10 backdrop-blur-md pointer-events-none max-w-[90%]">
+            <p id="dedicationDisplay" class="font-serif-display italic text-xs sm:text-sm text-rose-100/90 truncate text-center">
+              Drawn with Fourier Harmonics
+            </p>
+          </div>
+        </div>
+
+        <!-- Playback Bar -->
+        <div class="px-3 sm:px-4 py-3 bg-[#0c101c] border-t border-slate-800/80 flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-1.5">
+            <button id="btnPlayPause" type="button" title="Play / Pause (Space)" class="w-9 h-9 rounded-xl bg-rose-500 hover:bg-rose-400 text-white flex items-center justify-center transition shadow-md shadow-rose-500/20 cursor-pointer">
+              <i id="playIcon" data-lucide="pause" class="w-4 h-4"></i>
+            </button>
+            <button id="btnRestart" type="button" title="Restart Animation (R)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center border border-slate-700 transition cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Timeline Scrubber -->
+          <div class="flex-1 min-w-[140px] flex items-center gap-2.5">
+            <span class="text-[11px] font-mono-math text-slate-400 w-10 text-right" id="phaseLabel">0.00π</span>
+            <input id="timelineSlider" type="range" min="0" max="1000" value="0" class="flex-1" />
+          </div>
+
+          <!-- Speed Control -->
+          <div class="flex items-center gap-2 bg-slate-900/80 px-2.5 py-1.5 rounded-xl border border-slate-800">
+            <span class="text-[11px] text-slate-400">Speed</span>
+            <input id="speedSlider" type="range" min="0.25" max="3.0" step="0.05" value="1.00" class="w-20" />
+            <span id="speedValue" class="font-mono-math text-[11px] text-rose-300 w-9">1.00×</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Mathematical Telemetry Card -->
+      <div class="glass-panel rounded-2xl p-3.5 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sigma" class="w-4 h-4 text-rose-400"></i>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Live Complex Fourier Decomposition</span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-mono-math text-slate-400">
+            <span>z(t) = <span id="liveCoord" class="text-rose-300">0.00 + 0.00i</span></span>
+            <span class="hidden sm:inline">N = <span id="sampleCountLabel" class="text-slate-200">512</span> pts</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-950/70 rounded-xl px-3 py-2.5 border border-slate-800/80 overflow-x-auto custom-scroll">
+          <div id="formulaReadout" class="whitespace-nowrap text-rose-200/95 font-mono-math text-[11px]">
+            z(t) = Σ cₖ e^(i k t)
+          </div>
+        </div>
+
+        <div id="topHarmonicsRow" class="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono-math"></div>
+      </div>
+    </section>
+
+    <!-- Right Control Sidebar -->
+    <aside class="lg:col-span-4 flex flex-col gap-3.5">
+      <!-- Image Source Card -->
+      <div class="glass-panel rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <i data-lucide="image" class="w-4 h-4 text-rose-400"></i>
+            Image Source
+          </h2>
+          <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+            100% Local
+          </span>
+        </div>
+
+        <div id="dropZone" class="border-2 border-dashed border-slate-700/90 hover:border-rose-400/70 rounded-xl p-4 text-center transition cursor-pointer bg-slate-900/40">
+          <input id="photoInput" type="file" accept="image/*" class="hidden" />
+          <div id="dropEmptyState">
+            <div class="w-10 h-10 rounded-full bg-rose-500/15 text-rose-400 flex items-center justify-center mx-auto mb-2">
+              <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+            </div>
+            <p class="text-xs font-medium text-slate-200">Drop any image here, click to browse, or paste (Ctrl+V)</p>
+            <p class="text-[11px] text-slate-400 mt-1">Portraits, sketches, logos, or artwork — JPG, PNG, WebP</p>
+          </div>
+          <div id="dropLoadedState" class="hidden flex items-center gap-3 text-left">
+            <img id="photoThumb" alt="Uploaded preview" class="w-12 h-12 rounded-lg object-cover border border-slate-700 shrink-0" />
+            <div class="min-w-0 flex-1">
+              <p id="photoFileName" class="text-xs font-medium text-slate-100 truncate">image.jpg</p>
+              <p id="photoDimensions" class="text-[11px] font-mono-math text-slate-400 mt-0.5">0 × 0 px</p>
+              <p class="text-[10px] text-rose-300/90 mt-0.5">Click or drop another image to replace</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Built-In Mathematical Presets -->
+        <div class="mt-3">
+          <p class="text-[11px] font-medium text-slate-400 mb-1.5">Or explore built-in mathematical curves:</p>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-preset="butterfly" type="button" class="preset-btn px-2.5 py-2 rounded-lg text-xs font-medium border border-rose-500/50 bg-rose-500/15 text-rose-200 transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Butterfly
+            </button>
+            <button data-preset="rose" type="button" class="preset-btn px-2.5 py-2 rounded-lg text-xs font-medium border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i data-lucide="flower-2" class="w-3.5 h-3.5"></i> Rose
+            </button>
+            <button data-preset="heart" type="button" class="preset-btn px-2.5 py-2 rounded-lg text-xs font-medium border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i data-lucide="heart" class="w-3.5 h-3.5"></i> Heart
+            </button>
+            <button data-preset="draw" type="button" class="preset-btn px-2.5 py-2 rounded-lg text-xs font-medium border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i> Freehand
+            </button>
+          </div>
+        </div>
+
+        <!-- Photo Contour & Frame Tuning (shown when an image is uploaded) -->
+        <div id="photoControls" class="mt-3.5 pt-3.5 border-t border-slate-800/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-rose-300 flex items-center gap-1.5">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+              Image Contour Tuning
+            </span>
+            <div class="flex items-center gap-2.5">
+              <button id="btnOpenEditor" type="button" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-[11px] font-medium text-rose-200 transition cursor-pointer">
+                <i data-lucide="crop" class="w-3 h-3"></i> Edit &amp; Crop
+              </button>
+              <button id="btnClearPhoto" type="button" class="hidden text-[11px] text-slate-400 hover:text-rose-300 underline cursor-pointer">
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="inputEdgeSens" class="text-slate-300">Edge Sensitivity</label>
+              <span id="thresholdVal" class="font-mono-math text-[11px] text-rose-300">34</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="thresholdSlider" type="range" min="0" max="1000" value="160" class="flex-1" />
+              <input id="inputEdgeSens" type="number" min="1" max="90000000" step="1" value="34" class="w-28 px-2 py-1 rounded-lg bg-slate-950/90 border border-slate-700/80 focus:border-rose-500 focus:outline-none font-mono-math text-[11px] text-slate-100" />
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-500">
+              <span>Standard (10–120)</span>
+              <span>Ultra-Fine (up to 90,000,000)</span>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="inputContourRes" class="text-slate-300">Contour Resolution (N)</label>
+              <span id="detailVal" class="font-mono-math text-[11px] text-rose-300">8,192 pts</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="detailSlider" type="range" min="0" max="1000" value="340" class="flex-1" />
+              <input id="inputContourRes" type="number" min="64" max="90000000" step="1" value="8192" class="w-28 px-2 py-1 rounded-lg bg-slate-950/90 border border-slate-700/80 focus:border-rose-500 focus:outline-none font-mono-math text-[11px] text-slate-100" />
+            </div>
+            <div class="flex items-center gap-1.5 pt-0.5">
+              <button id="btnApplyContour" type="button" class="flex-1 py-1.5 px-2.5 rounded-lg bg-rose-500/90 hover:bg-rose-400 text-white text-[11px] font-medium transition cursor-pointer">
+                Apply Contour &amp; Edge
+              </button>
+              <button id="btnMaxContour90M" type="button" class="py-1.5 px-2 rounded-lg text-[10px] font-mono-math border border-rose-400/50 bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 cursor-pointer">
+                90M / 90M
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <p class="text-xs text-slate-300 mb-1.5">Detail Priority</p>
+              <div class="grid grid-cols-2 gap-1">
+                <button data-focus="portrait" type="button" class="focus-btn py-1.5 px-1.5 rounded-lg text-[10px] font-medium border border-rose-400 bg-rose-500/20 text-rose-100 cursor-pointer">
+                  Portrait
+                </button>
+                <button data-focus="scene" type="button" class="focus-btn py-1.5 px-1.5 rounded-lg text-[10px] font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer">
+                  Full Scene
+                </button>
+              </div>
+            </div>
+            <div>
+              <p class="text-xs text-slate-300 mb-1.5">Frame Shape</p>
+              <div class="grid grid-cols-2 gap-1">
+                <button data-mask="full" type="button" class="mask-btn py-1.5 px-1.5 rounded-lg text-[10px] font-medium border border-rose-400 bg-rose-500/20 text-rose-100 cursor-pointer">
+                  Full
+                </button>
+                <button data-mask="oval" type="button" class="mask-btn py-1.5 px-1.5 rounded-lg text-[10px] font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer">
+                  Soft Oval
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animation Mode & Controls Card -->
+      <div class="glass-panel rounded-2xl p-4 space-y-3.5">
+        <div>
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2 mb-2">
+            <i data-lucide="orbit" class="w-4 h-4 text-rose-400"></i>
+            Animation Style
+          </h2>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btnModeFourier" data-anim-mode="fourier" type="button" class="anim-mode-btn py-2 px-2.5 rounded-xl text-xs font-medium border border-rose-400 bg-rose-500/20 text-rose-100 transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i data-lucide="orbit" class="w-3.5 h-3.5"></i> Fourier Epicycles
+            </button>
+            <button id="btnModeDotted" data-anim-mode="dotted" type="button" class="anim-mode-btn py-2 px-2.5 rounded-xl text-xs font-medium border border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Dotted Vector
+            </button>
+          </div>
+          <p id="dottedHintText" class="hidden text-[11px] text-rose-200/80 mt-2 leading-snug">
+            100% pixel-exact 1×1px real color deposition + living interactive vector particles — move your cursor over the canvas to ripple!
+          </p>
+        </div>
+
+        <div id="dottedControls" class="hidden pt-1 space-y-2.5">
+          <div class="flex justify-between items-center text-xs bg-slate-900/60 px-2.5 py-2 rounded-lg border border-slate-800">
+            <span class="text-slate-300">Exact Pixels Deposited</span>
+            <span id="dottedPixelCounter" class="font-mono-math text-[11px] text-rose-300">0 / 0</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/60 px-2.5 py-2 rounded-lg border border-slate-800 cursor-pointer select-none">
+              <input id="chkVectorTrails" type="checkbox" checked class="accent-rose-500 rounded" />
+              <span>Vector Arrows</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/60 px-2.5 py-2 rounded-lg border border-slate-800 cursor-pointer select-none">
+              <input id="chkLivingBreathe" type="checkbox" checked class="accent-rose-500 rounded" />
+              <span>Living Motion</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Drawing Duration (up to 3 minutes / 180s) -->
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-xs">
+            <label for="inputDuration" class="text-slate-300">Drawing Duration (up to 3 min)</label>
+            <span id="durationCounter" class="font-mono-math text-[11px] text-rose-300">45s</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="durationSlider" type="range" min="5" max="180" step="1" value="45" class="flex-1" />
+            <div class="flex items-center gap-1">
+              <input id="inputDuration" type="number" min="5" max="180" step="1" value="45" class="w-16 px-2 py-1 rounded-lg bg-slate-950/90 border border-slate-700/80 focus:border-rose-500 focus:outline-none font-mono-math text-[11px] text-slate-100 text-right" />
+              <span class="text-[11px] text-slate-400 font-mono-math">sec</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-duration="30" type="button" class="dur-btn py-1.5 px-2 rounded-lg text-[11px] font-mono-math font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer">30s</button>
+            <button data-duration="60" type="button" class="dur-btn py-1.5 px-2 rounded-lg text-[11px] font-mono-math font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer">1m</button>
+            <button data-duration="120" type="button" class="dur-btn py-1.5 px-2 rounded-lg text-[11px] font-mono-math font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer">2m</button>
+            <button data-duration="180" type="button" class="dur-btn py-1.5 px-2 rounded-lg text-[11px] font-mono-math font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer">3m</button>
+          </div>
+        </div>
+
+        <!-- Custom N & K Controls (up to 50,000,000) -->
+        <div id="harmonicsWrap" class="space-y-3">
+          <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-200">Custom N &amp; K (up to 90,000,000)</span>
+              <span id="drawnPointsCounter" class="font-mono-math text-[11px] text-rose-300">0 / 1,024</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="inputN" class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Points (N)</label>
+                <input id="inputN" type="number" min="32" max="90000000" step="1" value="1024" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-slate-700/80 focus:border-rose-500 focus:outline-none font-mono-math text-xs text-slate-100" />
+              </div>
+              <div>
+                <label for="inputK" class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Epicycles (K)</label>
+                <input id="inputK" type="number" min="3" max="90000000" step="1" value="1024" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-slate-700/80 focus:border-rose-500 focus:outline-none font-mono-math text-xs text-slate-100" />
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnApplyNK" type="button" class="flex-1 py-1.5 px-2.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-medium transition cursor-pointer">
+                Apply N &amp; K
+              </button>
+              <button data-nk="1000000" type="button" class="nk-quick-btn py-1.5 px-2 rounded-lg text-[10px] font-mono-math border border-slate-700 bg-slate-800/70 hover:bg-slate-700 text-slate-300 cursor-pointer">1M</button>
+              <button data-nk="50000000" type="button" class="nk-quick-btn py-1.5 px-2 rounded-lg text-[10px] font-mono-math border border-slate-700 bg-slate-800/70 hover:bg-slate-700 text-slate-300 cursor-pointer">50M</button>
+              <button data-nk="90000000" type="button" class="nk-quick-btn py-1.5 px-2 rounded-lg text-[10px] font-mono-math border border-rose-400/50 bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 cursor-pointer">90M</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="harmonicsSlider" class="text-slate-300">Active Epicycles (K)</label>
+              <span id="harmonicsVal" class="font-mono-math text-rose-300">1,024 / 1,024</span>
+            </div>
+            <input id="harmonicsSlider" type="range" min="0" max="1000" value="1000" class="w-full" />
+            <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+              <span>Minimal (3)</span>
+              <span>Exact Contour (N)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toggles -->
+        <div id="fourierToggles" class="grid grid-cols-2 gap-2 pt-1">
+          <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/60 px-2.5 py-2 rounded-lg border border-slate-800 cursor-pointer select-none">
+            <input id="chkEpicycles" type="checkbox" checked class="accent-rose-500 rounded" />
+            <span>Show Circles</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/60 px-2.5 py-2 rounded-lg border border-slate-800 cursor-pointer select-none">
+            <input id="chkVectors" type="checkbox" checked class="accent-rose-500 rounded" />
+            <span>Show Vectors</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/60 px-2.5 py-2 rounded-lg border border-slate-800 cursor-pointer select-none">
+            <input id="chkGlow" type="checkbox" checked class="accent-rose-500 rounded" />
+            <span>Luminous Glow</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/60 px-2.5 py-2 rounded-lg border border-slate-800 cursor-pointer select-none">
+            <input id="chkCleanJumps" type="checkbox" checked class="accent-rose-500 rounded" />
+            <span>Clean Pen-Lifts</span>
+          </label>
+          <label id="trueColorWrap" class="hidden col-span-2 flex items-center justify-between text-xs text-slate-300 bg-rose-500/10 px-2.5 py-2 rounded-lg border border-rose-500/30 cursor-pointer select-none">
+            <span class="flex items-center gap-2">
+              <input id="chkTrueColor" type="checkbox" class="accent-rose-500 rounded" />
+              <span class="text-rose-100 font-medium">True-Color Fourier Strokes</span>
+            </span>
+            <span class="text-[10px] text-rose-300/80">Real Image RGB</span>
+          </label>
+          <label class="col-span-2 flex items-center justify-between text-xs text-slate-300 bg-slate-900/60 px-2.5 py-2 rounded-lg border border-slate-800 cursor-pointer select-none">
+            <span class="flex items-center gap-2">
+              <input id="chkLoop" type="checkbox" class="accent-rose-500 rounded" />
+              <span>Auto-Loop After Completion</span>
+            </span>
+            <span class="text-[10px] text-slate-400">Off = Hold Complete</span>
+          </label>
+        </div>
+
+        <!-- Drawing Finish & Shading Blend (shown when an image is uploaded) -->
+        <div id="ghostControlWrap" class="hidden space-y-2.5">
+          <div>
+            <p class="text-xs text-slate-300 mb-1.5">Drawing Finish</p>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-finish="sketch" type="button" class="finish-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-rose-400 bg-rose-500/20 text-rose-200 cursor-pointer">
+                Graphite Art
+              </button>
+              <button data-finish="photo" type="button" class="finish-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer">
+                Real Photo
+              </button>
+              <button data-finish="lines" type="button" class="finish-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer">
+                Pure Math
+              </button>
+            </div>
+          </div>
+          <div id="overlaySliderWrap">
+            <div class="flex justify-between text-xs mb-1">
+              <label for="ghostSlider" class="text-slate-300">Graphite Shading Depth</label>
+              <span id="ghostVal" class="font-mono-math text-rose-300">100%</span>
+            </div>
+            <input id="ghostSlider" type="range" min="0" max="100" value="100" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Color Theme -->
+        <div>
+          <p class="text-xs text-slate-300 mb-1.5">Color Theme</p>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-theme="ink" type="button" class="theme-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer">
+              Parchment
+            </button>
+            <button data-theme="rosegold" type="button" class="theme-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-rose-400 bg-rose-500/20 text-rose-200 cursor-pointer">
+              Rose
+            </button>
+            <button data-theme="starlight" type="button" class="theme-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer">
+              Cyan
+            </button>
+            <button data-theme="neon" type="button" class="theme-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer">
+              Violet
+            </button>
+          </div>
+        </div>
+
+        <!-- Caption Input -->
+        <div class="pt-1">
+          <label for="dedicationInput" class="block text-xs text-slate-300 mb-1">Overlay Caption</label>
+          <input id="dedicationInput" type="text" value="Drawn with Fourier Harmonics" maxlength="70" placeholder="Write a caption for your drawing..." class="w-full px-3 py-2 rounded-lg bg-slate-950/80 border border-slate-700/80 focus:border-rose-500 focus:outline-none text-xs text-slate-100 placeholder-slate-500" />
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Integrated Image Editor & Cropper Modal -->
+  <div id="editorModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="w-full max-w-5xl rounded-2xl bg-[#0e1220] border border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
+      <!-- Modal Header -->
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-3 bg-[#111629]">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center shrink-0">
+            <i data-lucide="crop" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-sm font-semibold text-white truncate">Image Crop &amp; Filter Studio</h2>
+            <p class="text-[11px] text-slate-400 truncate">Adjust aspect ratio, custom shape, and filters before Fourier tracing</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="editorCropDims" class="hidden sm:inline-block px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono-math text-[11px] text-rose-300">0 × 0 px</span>
+          <button id="btnEditorClose" type="button" title="Close Editor" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto custom-scroll grid grid-cols-1 lg:grid-cols-12 gap-4 p-4">
+        <!-- Left: Interactive Crop Canvas -->
+        <div class="lg:col-span-7 flex flex-col gap-3">
+          <div id="editorStage" class="relative w-full aspect-[4/3] min-h-[260px] max-h-[480px] rounded-xl bg-[#070910] border border-slate-800 overflow-hidden flex items-center justify-center select-none">
+            <canvas id="editorCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+          </div>
+          <!-- Transform & Quick Actions -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="btnEdRotateL" type="button" title="Rotate Left 90°" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 inline-flex items-center gap-1 cursor-pointer">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> -90°
+              </button>
+              <button id="btnEdRotateR" type="button" title="Rotate Right 90°" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 inline-flex items-center gap-1 cursor-pointer">
+                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> +90°
+              </button>
+              <button id="btnEdFlipH" type="button" title="Flip Horizontal" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 inline-flex items-center gap-1 cursor-pointer">
+                <i data-lucide="flip-horizontal" class="w-3.5 h-3.5"></i> Flip H
+              </button>
+              <button id="btnEdFlipV" type="button" title="Flip Vertical" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 inline-flex items-center gap-1 cursor-pointer">
+                <i data-lucide="flip-vertical" class="w-3.5 h-3.5"></i> Flip V
+              </button>
+            </div>
+            <button id="btnEdReset" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 hover:text-rose-200 transition cursor-pointer">
+              Reset All
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Aspect Ratio, Shape & Filters -->
+        <div class="lg:col-span-5 flex flex-col gap-3.5 overflow-y-auto custom-scroll pr-0.5">
+          <!-- Aspect Ratios -->
+          <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-800">
+            <p class="text-xs font-semibold text-slate-200 mb-2 flex items-center gap-1.5">
+              <i data-lucide="ratio" class="w-3.5 h-3.5 text-rose-400"></i> Aspect Ratio
+            </p>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button data-ratio="free" type="button" class="ratio-btn py-1.5 px-1 rounded-lg text-[11px] font-mono-math border border-rose-400 bg-rose-500/20 text-rose-100 cursor-pointer">Free</button>
+              <button data-ratio="1:1" type="button" class="ratio-btn py-1.5 px-1 rounded-lg text-[11px] font-mono-math border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">1:1</button>
+              <button data-ratio="3:4" type="button" class="ratio-btn py-1.5 px-1 rounded-lg text-[11px] font-mono-math border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">3:4</button>
+              <button data-ratio="4:3" type="button" class="ratio-btn py-1.5 px-1 rounded-lg text-[11px] font-mono-math border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">4:3</button>
+              <button data-ratio="2:3" type="button" class="ratio-btn py-1.5 px-1 rounded-lg text-[11px] font-mono-math border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">2:3</button>
+              <button data-ratio="3:2" type="button" class="ratio-btn py-1.5 px-1 rounded-lg text-[11px] font-mono-math border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">3:2</button>
+              <button data-ratio="16:9" type="button" class="ratio-btn py-1.5 px-1 rounded-lg text-[11px] font-mono-math border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">16:9</button>
+              <button data-ratio="9:16" type="button" class="ratio-btn py-1.5 px-1 rounded-lg text-[11px] font-mono-math border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">9:16</button>
+              <button data-ratio="18:9" type="button" class="ratio-btn py-1.5 px-1 rounded-lg text-[11px] font-mono-math border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">18:9</button>
+              <button data-ratio="9:18" type="button" class="ratio-btn py-1.5 px-1 rounded-lg text-[11px] font-mono-math border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">9:18</button>
+            </div>
+          </div>
+
+          <!-- Crop Shape -->
+          <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-800 space-y-2.5">
+            <p class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="shapes" class="w-3.5 h-3.5 text-rose-400"></i> Crop Shape
+            </p>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button data-shape="rect" type="button" class="shape-btn py-1.5 px-1.5 rounded-lg text-[11px] border border-rose-400 bg-rose-500/20 text-rose-100 cursor-pointer">Rectangle</button>
+              <button data-shape="rounded" type="button" class="shape-btn py-1.5 px-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Rounded</button>
+              <button data-shape="oval" type="button" class="shape-btn py-1.5 px-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Circle / Oval</button>
+              <button data-shape="heart" type="button" class="shape-btn py-1.5 px-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Heart</button>
+              <button data-shape="arch" type="button" class="shape-btn py-1.5 px-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Arch</button>
+              <button data-shape="hexagon" type="button" class="shape-btn py-1.5 px-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Hexagon</button>
+              <button data-shape="diamond" type="button" class="shape-btn py-1.5 px-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Diamond</button>
+              <button data-shape="star" type="button" class="shape-btn py-1.5 px-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Star</button>
+            </div>
+            <div id="edRadiusWrap" class="hidden pt-1">
+              <div class="flex justify-between text-[11px] mb-1">
+                <label for="edRadiusSlider" class="text-slate-300">Corner Radius</label>
+                <span id="edRadiusVal" class="font-mono-math text-rose-300">18%</span>
+              </div>
+              <input id="edRadiusSlider" type="range" min="2" max="50" value="18" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Image Filters -->
+          <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-800 space-y-2.5">
+            <p class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5 text-rose-400"></i> Image Filters &amp; Tone
+            </p>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button data-filter="none" type="button" class="filter-btn py-1.5 px-1 rounded-lg text-[10px] border border-rose-400 bg-rose-500/20 text-rose-100 cursor-pointer">Original</button>
+              <button data-filter="graphite" type="button" class="filter-btn py-1.5 px-1 rounded-lg text-[10px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Graphite</button>
+              <button data-filter="bw" type="button" class="filter-btn py-1.5 px-1 rounded-lg text-[10px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">B&amp;W Crisp</button>
+              <button data-filter="warm" type="button" class="filter-btn py-1.5 px-1 rounded-lg text-[10px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Warm</button>
+              <button data-filter="cool" type="button" class="filter-btn py-1.5 px-1 rounded-lg text-[10px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Cool</button>
+              <button data-filter="vintage" type="button" class="filter-btn py-1.5 px-1 rounded-lg text-[10px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Vintage</button>
+              <button data-filter="vivid" type="button" class="filter-btn py-1.5 px-1 rounded-lg text-[10px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Vivid</button>
+              <button data-filter="noir" type="button" class="filter-btn py-1.5 px-1 rounded-lg text-[10px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer">Noir</button>
+            </div>
+            <div class="space-y-2 pt-1">
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5"><label for="edBrightSlider" class="text-slate-300">Brightness</label><span id="edBrightVal" class="font-mono-math text-rose-300">100%</span></div>
+                <input id="edBrightSlider" type="range" min="50" max="160" value="100" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5"><label for="edContrastSlider" class="text-slate-300">Contrast</label><span id="edContrastVal" class="font-mono-math text-rose-300">100%</span></div>
+                <input id="edContrastSlider" type="range" min="50" max="180" value="100" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5"><label for="edSatSlider" class="text-slate-300">Saturation</label><span id="edSatVal" class="font-mono-math text-rose-300">100%</span></div>
+                <input id="edSatSlider" type="range" min="0" max="200" value="100" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-0.5"><label for="edSepiaSlider" class="text-slate-300">Warmth / Sepia</label><span id="edSepiaVal" class="font-mono-math text-rose-300">0%</span></div>
+                <input id="edSepiaSlider" type="range" min="0" max="100" value="0" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-4 py-3 border-t border-slate-800 bg-[#111629] flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-400">Drag inside the crop box to move · Drag corners or edges to resize</span>
+        <div class="flex items-center gap-2">
+          <button id="btnEditorCancel" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer">
+            Skip / Cancel
+          </button>
+          <button id="btnEditorApply" type="button" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold transition shadow-lg shadow-rose-500/25 inline-flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="check" class="w-4 h-4"></i> Apply &amp; Trace Portrait
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-rose-500/40 text-xs text-slate-100 shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-2">
+    <i data-lucide="info" class="w-4 h-4 text-rose-400 shrink-0"></i>
+    <span id="toastText">Ready</span>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. Themes & Application State
+      // ============================================================
+      const THEMES = {
+        rosegold: {
+          bg: '#07080f',
+          bgGrad: ['#120b18', '#07080f'],
+          grid: 'rgba(244, 114, 182, 0.05)',
+          circle: 'rgba(251, 191, 36, 0.22)',
+          vector: 'rgba(253, 224, 71, 0.55)',
+          strokeStart: '#f43f5e',
+          strokeEnd: '#fbbf24',
+          glow: 'rgba(244, 63, 94, 0.75)',
+          tip: '#fff1f2',
+          text: '#ffe4e6',
+          isLight: false
+        },
+        starlight: {
+          bg: '#050b14',
+          bgGrad: ['#0b192c', '#050b14'],
+          grid: 'rgba(56, 189, 248, 0.06)',
+          circle: 'rgba(148, 163, 184, 0.24)',
+          vector: 'rgba(125, 211, 252, 0.6)',
+          strokeStart: '#38bdf8',
+          strokeEnd: '#818cf8',
+          glow: 'rgba(56, 189, 248, 0.75)',
+          tip: '#f0f9ff',
+          text: '#e0f2fe',
+          isLight: false
+        },
+        neon: {
+          bg: '#090612',
+          bgGrad: ['#1a0c2e', '#090612'],
+          grid: 'rgba(192, 132, 252, 0.06)',
+          circle: 'rgba(232, 121, 249, 0.24)',
+          vector: 'rgba(240, 171, 252, 0.6)',
+          strokeStart: '#e879f9',
+          strokeEnd: '#22d3ee',
+          glow: 'rgba(232, 121, 249, 0.8)',
+          tip: '#ffffff',
+          text: '#fae8ff',
+          isLight: false
+        },
+        ink: {
+          bg: '#f4eee4',
+          bgGrad: ['#f8f3eb', '#ece4d7'],
+          grid: 'rgba(110, 92, 74, 0.045)',
+          circle: 'rgba(154, 72, 46, 0.26)',
+          vector: 'rgba(138, 36, 58, 0.56)',
+          strokeStart: '#231e1b',
+          strokeEnd: '#3b332e',
+          glow: 'rgba(35, 30, 27, 0.12)',
+          tip: '#be123c',
+          text: '#231e1b',
+          isLight: true
+        }
+      };
+
+      const state = {
+        mode: 'butterfly', // 'photo' | 'butterfly' | 'rose' | 'heart' | 'draw'
+        animMode: 'fourier', // 'fourier' | 'dotted'
+        theme: 'rosegold',
+        finishMode: 'sketch', // 'sketch' | 'photo' | 'lines'
+        maskMode: 'full', // 'full' | 'oval'
+        focusMode: 'portrait', // 'portrait' | 'scene'
+        playing: true,
+        completed: false,
+        autoLoop: false,
+        time: 0,
+        speed: 1.0,
+        durationSec: 45,
+        harmonics: 1024,
+        customN: 1024,
+        customK: 1024,
+        userSetCustomNK: false,
+        edgeSensitivity: 34,
+        contourResolution: 8192,
+        showEpicycles: true,
+        showVectors: true,
+        showGlow: true,
+        cleanJumps: true,
+        trueColor: false,
+        ghostOpacity: 1.00,
+        followTip: false,
+        vectorTrails: true,
+        livingBreathe: true,
+
+        // Fourier data
+        rawPoints: [],
+        fourier: [],
+        specRe: null,
+        specIm: null,
+        specOrder: null,
+        reconstructedCurve: [],
+
+        // Uploaded image assets (all client-side!)
+        originalImage: null,
+        uploadedImage: null,
+        uploadedFileName: '',
+        sourceCanvas: null,
+        sketchCanvas: null,
+        sourcePixels: null,
+        sourcePixW: 0,
+        sourcePixH: 0,
+        normSpanW: 1.66,
+        normSpanH: 1.66,
+
+        // Offscreen progressive ink & synchronized stylus-reveal shading canvases
+        inkCanvas: null,
+        inkCtx: null,
+        revealCanvas: null,
+        revealCtx: null,
+        compCanvas: null,
+        compCtx: null,
+        inkLastDrawnIdx: -1,
+
+        // Dotted vector mode state
+        dottedParticles: [],
+        dottedProgress: 0,
+        dottedCanvas: null,
+        dottedCtx: null,
+        dottedImgData: null,
+        dottedOrder: null,
+        dottedDepositedCount: 0,
+        dottedTotalPixels: 0,
+
+        // Pointer & Freehand
+        pointerX: -9999,
+        pointerY: -9999,
+        pointerActive: false,
+        isDrawingFreehand: false,
+        freehandPoints: [],
+
+        // Canvas metrics
+        canvasWidth: 800,
+        canvasHeight: 550,
+        scaleFactor: 220,
+        lastTimestamp: 0,
+
+        // Recording
+        mediaRecorder: null,
+        recordedChunks: [],
+        isRecording: false
+      };
+
+      // ============================================================
+      // 2. DOM References
+      // ============================================================
+      const canvas = document.getElementById('mainCanvas');
+      const ctx = canvas.getContext('2d');
+      const photoInput = document.getElementById('photoInput');
+      const dropZone = document.getElementById('dropZone');
+      const dropEmptyState = document.getElementById('dropEmptyState');
+      const dropLoadedState = document.getElementById('dropLoadedState');
+      const photoThumb = document.getElementById('photoThumb');
+      const photoFileName = document.getElementById('photoFileName');
+      const photoDimensions = document.getElementById('photoDimensions');
+      const btnUploadTop = document.getElementById('btnUploadTop');
+      const btnSnapshot = document.getElementById('btnSnapshot');
+      const btnRecord = document.getElementById('btnRecord');
+      const recordLabel = document.getElementById('recordLabel');
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const playIcon = document.getElementById('playIcon');
+      const btnRestart = document.getElementById('btnRestart');
+      const btnZoomFollow = document.getElementById('btnZoomFollow');
+      const btnResetView = document.getElementById('btnResetView');
+      const timelineSlider = document.getElementById('timelineSlider');
+      const phaseLabel = document.getElementById('phaseLabel');
+      const speedSlider = document.getElementById('speedSlider');
+      const speedValue = document.getElementById('speedValue');
+      const harmonicsSlider = document.getElementById('harmonicsSlider');
+      const harmonicsVal = document.getElementById('harmonicsVal');
+      const harmonicsWrap = document.getElementById('harmonicsWrap');
+      const inputN = document.getElementById('inputN');
+      const inputK = document.getElementById('inputK');
+      const btnApplyNK = document.getElementById('btnApplyNK');
+      const drawnPointsCounter = document.getElementById('drawnPointsCounter');
+      const harmonicBadge = document.getElementById('harmonicBadge');
+      const modeBadge = document.getElementById('modeBadge');
+      const drawHintPill = document.getElementById('drawHintPill');
+      const processingOverlay = document.getElementById('processingOverlay');
+      const processingText = document.getElementById('processingText');
+      const liveCoord = document.getElementById('liveCoord');
+      const sampleCountLabel = document.getElementById('sampleCountLabel');
+      const formulaReadout = document.getElementById('formulaReadout');
+      const topHarmonicsRow = document.getElementById('topHarmonicsRow');
+      const photoControls = document.getElementById('photoControls');
+      const btnClearPhoto = document.getElementById('btnClearPhoto');
+      const btnOpenEditor = document.getElementById('btnOpenEditor');
+      const thresholdSlider = document.getElementById('thresholdSlider');
+      const thresholdVal = document.getElementById('thresholdVal');
+      const detailSlider = document.getElementById('detailSlider');
+      const detailVal = document.getElementById('detailVal');
+      const inputEdgeSens = document.getElementById('inputEdgeSens');
+      const inputContourRes = document.getElementById('inputContourRes');
+      const btnApplyContour = document.getElementById('btnApplyContour');
+      const btnMaxContour90M = document.getElementById('btnMaxContour90M');
+      const durationSlider = document.getElementById('durationSlider');
+      const inputDuration = document.getElementById('inputDuration');
+      const ghostControlWrap = document.getElementById('ghostControlWrap');
+      const overlaySliderWrap = document.getElementById('overlaySliderWrap');
+      const ghostSlider = document.getElementById('ghostSlider');
+      const ghostVal = document.getElementById('ghostVal');
+      const trueColorWrap = document.getElementById('trueColorWrap');
+      const chkEpicycles = document.getElementById('chkEpicycles');
+      const chkVectors = document.getElementById('chkVectors');
+      const chkGlow = document.getElementById('chkGlow');
+      const chkCleanJumps = document.getElementById('chkCleanJumps');
+      const chkTrueColor = document.getElementById('chkTrueColor');
+      const chkLoop = document.getElementById('chkLoop');
+      const chkVectorTrails = document.getElementById('chkVectorTrails');
+      const chkLivingBreathe = document.getElementById('chkLivingBreathe');
+      const dottedControls = document.getElementById('dottedControls');
+      const dottedHintText = document.getElementById('dottedHintText');
+      const dottedPixelCounter = document.getElementById('dottedPixelCounter');
+      const durationCounter = document.getElementById('durationCounter');
+      const fourierToggles = document.getElementById('fourierToggles');
+      const statusDot = document.getElementById('statusDot');
+      const dedicationInput = document.getElementById('dedicationInput');
+      const dedicationDisplay = document.getElementById('dedicationDisplay');
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        toast.classList.add('translate-y-0', 'opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('translate-y-20', 'opacity-0');
+          toast.classList.remove('translate-y-0', 'opacity-100');
+        }, 2800);
+      }
+
+      // ============================================================
+      // 3. Built-In Mathematical Curve Presets
+      // ============================================================
+      function normalizePoints(pts) {
+        if (!pts.length) return [];
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const p of pts) {
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.y > maxY) maxY = p.y;
+        }
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+        const span = Math.max(maxX - minX, maxY - minY, 1e-5);
+        return pts.map(p => ({
+          x: ((p.x - cx) / span) * 1.56,
+          y: ((p.y - cy) / span) * 1.56,
+          jump: Boolean(p.jump),
+          sw: p.sw !== undefined ? p.sw : 2
+        }));
+      }
+
+      function resamplePolyline(pts, targetCount) {
+        if (pts.length < 2) return pts.slice();
+        const dists = [0];
+        let total = 0;
+        for (let i = 1; i < pts.length; i++) {
+          const dx = pts[i].x - pts[i - 1].x;
+          const dy = pts[i].y - pts[i - 1].y;
+          total += Math.hypot(dx, dy);
+          dists.push(total);
+        }
+        if (total < 1e-6) return pts.slice(0, targetCount);
+        const out = [];
+        const step = total / targetCount;
+        let idx = 0;
+        for (let i = 0; i < targetCount; i++) {
+          const d = i * step;
+          while (idx < dists.length - 2 && dists[idx + 1] < d) idx++;
+          const segLen = dists[idx + 1] - dists[idx];
+          const t = segLen > 1e-6 ? (d - dists[idx]) / segLen : 0;
+          out.push({
+            x: pts[idx].x + (pts[idx + 1].x - pts[idx].x) * t,
+            y: pts[idx].y + (pts[idx + 1].y - pts[idx].y) * t,
+            jump: false,
+            sw: 2
+          });
+        }
+        return out;
+      }
+
+      function generateButterflyPreset() {
+        const pts = [];
+        const N = 1024;
+        for (let i = 0; i < N; i++) {
+          const t = (i / N) * Math.PI * 12;
+          const r = Math.exp(Math.sin(t)) - 2 * Math.cos(4 * t) + Math.pow(Math.sin((2 * t - Math.PI) / 24), 5);
+          pts.push({ x: Math.sin(t) * r, y: -Math.cos(t) * r, jump: false, sw: 2 });
+        }
+        return normalizePoints(pts);
+      }
+
+      function generateRosePreset() {
+        const pts = [];
+        const N = 512;
+        for (let i = 0; i < N; i++) {
+          const t = (i / N) * Math.PI * 2;
+          const r = 0.56 + 0.30 * Math.cos(5 * t) + 0.12 * Math.sin(10 * t);
+          pts.push({ x: r * Math.cos(t), y: r * Math.sin(t), jump: false, sw: 2 });
+        }
+        return normalizePoints(pts);
+      }
+
+      function generateHeartPreset() {
+        const pts = [];
+        const N = 256;
+        for (let i = 0; i < N; i++) {
+          const t = (i / N) * Math.PI * 2;
+          const x = 16 * Math.pow(Math.sin(t), 3);
+          const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+          pts.push({ x, y, jump: false, sw: 2 });
+        }
+        return normalizePoints(pts);
+      }
+
+      // ============================================================
+      // 4. Exact Radix-2 & Bluestein FFT / IFFT Engine
+      // ============================================================
+      function computeFFT(re, im) {
+        const N = re.length;
+        let j = 0;
+        for (let i = 0; i < N; i++) {
+          if (i < j) {
+            let tr = re[i]; re[i] = re[j]; re[j] = tr;
+            let ti = im[i]; im[i] = im[j]; im[j] = ti;
+          }
+          let m = N >> 1;
+          while (m >= 1 && j >= m) {
+            j -= m;
+            m >>= 1;
+          }
+          j += m;
+        }
+        for (let size = 2; size <= N; size <<= 1) {
+          const halfSize = size >> 1;
+          const angleStep = (-2 * Math.PI) / size;
+          const wStepRe = Math.cos(angleStep);
+          const wStepIm = Math.sin(angleStep);
+          for (let start = 0; start < N; start += size) {
+            let wRe = 1, wIm = 0;
+            for (let k = 0; k < halfSize; k++) {
+              const i1 = start + k;
+              const i2 = i1 + halfSize;
+              const tRe = wRe * re[i2] - wIm * im[i2];
+              const tIm = wRe * im[i2] + wIm * re[i2];
+              re[i2] = re[i1] - tRe;
+              im[i2] = im[i1] - tIm;
+              re[i1] += tRe;
+              im[i1] += tIm;
+              const nextWRe = wRe * wStepRe - wIm * wStepIm;
+              wIm = wRe * wStepIm + wIm * wStepRe;
+              wRe = nextWRe;
+            }
+          }
+        }
+      }
+
+      function computeIFFT(re, im) {
+        const N = re.length;
+        for (let i = 0; i < N; i++) im[i] = -im[i];
+        computeFFT(re, im);
+        for (let i = 0; i < N; i++) {
+          re[i] = re[i] / N;
+          im[i] = -im[i] / N;
+        }
+      }
+
+      function computeBluestein(reIn, imIn, inverse) {
+        const N = reIn.length;
+        let M = 1;
+        while (M < 2 * N - 1) M <<= 1;
+        const cosT = new Float64Array(N);
+        const sinT = new Float64Array(N);
+        const sign = inverse ? 1 : -1;
+        for (let n = 0; n < N; n++) {
+          const sqMod = (n * n) % (2 * N);
+          const ang = sign * Math.PI * (sqMod / N);
+          cosT[n] = Math.cos(ang);
+          sinT[n] = Math.sin(ang);
+        }
+        const aRe = new Float64Array(M);
+        const aIm = new Float64Array(M);
+        for (let n = 0; n < N; n++) {
+          aRe[n] = reIn[n] * cosT[n] - imIn[n] * sinT[n];
+          aIm[n] = reIn[n] * sinT[n] + imIn[n] * cosT[n];
+        }
+        const bRe = new Float64Array(M);
+        const bIm = new Float64Array(M);
+        bRe[0] = cosT[0];
+        bIm[0] = -sinT[0];
+        for (let n = 1; n < N; n++) {
+          bRe[n] = cosT[n];
+          bIm[n] = -sinT[n];
+          bRe[M - n] = cosT[n];
+          bIm[M - n] = -sinT[n];
+        }
+        computeFFT(aRe, aIm);
+        computeFFT(bRe, bIm);
+        for (let i = 0; i < M; i++) {
+          const r = aRe[i] * bRe[i] - aIm[i] * bIm[i];
+          const im = aRe[i] * bIm[i] + aIm[i] * bRe[i];
+          aRe[i] = r;
+          aIm[i] = im;
+        }
+        computeIFFT(aRe, aIm);
+        const outRe = new Float64Array(N);
+        const outIm = new Float64Array(N);
+        const invScale = inverse ? (1 / N) : 1;
+        for (let n = 0; n < N; n++) {
+          outRe[n] = (aRe[n] * cosT[n] - aIm[n] * sinT[n]) * invScale;
+          outIm[n] = (aRe[n] * sinT[n] + aIm[n] * cosT[n]) * invScale;
+        }
+        return { re: outRe, im: outIm };
+      }
+
+      function computeDFT(points) {
+        const N = points.length;
+        if (N === 0) return [];
+        const half = Math.floor(N / 2);
+        const inRe = new Float64Array(N);
+        const inIm = new Float64Array(N);
+        for (let n = 0; n < N; n++) {
+          inRe[n] = points[n].x;
+          inIm[n] = points[n].y;
+        }
+        let outRe, outIm;
+        if ((N & (N - 1)) === 0) {
+          computeFFT(inRe, inIm);
+          outRe = inRe;
+          outIm = inIm;
+        } else {
+          const res = computeBluestein(inRe, inIm, false);
+          outRe = res.re;
+          outIm = res.im;
+        }
+        const specRe = new Float64Array(N);
+        const specIm = new Float64Array(N);
+        const specAmp = new Float64Array(N);
+        const specOrder = new Int32Array(N);
+        for (let idx = 0; idx < N; idx++) {
+          const r = outRe[idx] / N;
+          const im = outIm[idx] / N;
+          specRe[idx] = r;
+          specIm[idx] = im;
+          specAmp[idx] = Math.hypot(r, im);
+          specOrder[idx] = idx;
+        }
+        specOrder.sort((a, b) => specAmp[b] - specAmp[a]);
+        state.specRe = specRe;
+        state.specIm = specIm;
+        state.specOrder = specOrder;
+
+        const topCount = Math.min(N, 512);
+        const topEpicycles = new Array(topCount);
+        for (let i = 0; i < topCount; i++) {
+          const idx = specOrder[i];
+          const r = specRe[idx];
+          const im = specIm[idx];
+          const k = idx <= half ? idx : idx - N;
+          topEpicycles[i] = {
+            re: r,
+            im: im,
+            freq: k,
+            amp: specAmp[idx],
+            phase: Math.atan2(im, r)
+          };
+        }
+        return topEpicycles;
+      }
+
+      function rebuildReconstructedCurve() {
+        const N = state.rawPoints.length;
+        if (N === 0 || !state.specRe) {
+          state.reconstructedCurve = [];
+          return;
+        }
+        const ratio = state.customN > 0 ? Math.min(1, state.customK / state.customN) : 1;
+        const K = state.customK >= state.customN ? N : Math.max(3, Math.min(N, Math.round(ratio * N)));
+        if (K >= N) {
+          state.reconstructedCurve = state.rawPoints.map(p => ({
+            x: p.x, y: p.y, jump: Boolean(p.jump), sw: p.sw !== undefined ? p.sw : 2
+          }));
+          return;
+        }
+        const re = new Float64Array(N);
+        const im = new Float64Array(N);
+        const ord = state.specOrder;
+        for (let i = 0; i < K; i++) {
+          const idx = ord[i];
+          re[idx] = state.specRe[idx] * N;
+          im[idx] = state.specIm[idx] * N;
+        }
+        let resRe, resIm;
+        if ((N & (N - 1)) === 0) {
+          computeIFFT(re, im);
+          resRe = re;
+          resIm = im;
+        } else {
+          const out = computeBluestein(re, im, true);
+          resRe = out.re;
+          resIm = out.im;
+        }
+        const curve = new Array(N);
+        for (let i = 0; i < N; i++) {
+          const rp = state.rawPoints[i];
+          curve[i] = { x: resRe[i], y: resIm[i], jump: Boolean(rp.jump), sw: rp.sw !== undefined ? rp.sw : 2 };
+        }
+        state.reconstructedCurve = curve;
+      }
+
+      // ============================================================
+      // 5. Universal Client-Side Image Studio Pipeline
+      //    - Aspect-Preserving 768px Source Buffer
+      //    - Multi-Scale Color Dodge Pencil Sketch Generator
+      //    - High-Precision XDoG + Sobel NMS Chain Extractor
+      //    - 100% Pixel-Exact Dotted Vector + Living Particle Builder
+      // ============================================================
+      function separableBoxBlur(src, w, h, radius) {
+        const tmp = new Float32Array(w * h);
+        const dst = new Float32Array(w * h);
+        const diam = radius * 2 + 1;
+        // Horizontal pass
+        for (let y = 0; y < h; y++) {
+          const row = y * w;
+          let sum = 0;
+          for (let x = -radius; x <= radius; x++) {
+            const cx = Math.min(w - 1, Math.max(0, x));
+            sum += src[row + cx];
+          }
+          for (let x = 0; x < w; x++) {
+            tmp[row + x] = sum / diam;
+            const addX = Math.min(w - 1, x + radius + 1);
+            const subX = Math.max(0, x - radius);
+            sum += src[row + addX] - src[row + subX];
+          }
+        }
+        // Vertical pass
+        for (let x = 0; x < w; x++) {
+          let sum = 0;
+          for (let y = -radius; y <= radius; y++) {
+            const cy = Math.min(h - 1, Math.max(0, y));
+            sum += tmp[cy * w + x];
+          }
+          for (let y = 0; y < h; y++) {
+            dst[y * w + x] = sum / diam;
+            const addY = Math.min(h - 1, y + radius + 1);
+            const subY = Math.max(0, y - radius);
+            sum += tmp[addY * w + x] - tmp[subY * w + x];
+          }
+        }
+        return dst;
+      }
+
+      function buildSourceAndSketchBuffers(img) {
+        const maxDim = 768;
+        const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+        const pw = Math.max(64, Math.round(img.width * scale));
+        const ph = Math.max(64, Math.round(img.height * scale));
+
+        const sc = document.createElement('canvas');
+        sc.width = pw;
+        sc.height = ph;
+        const sctx = sc.getContext('2d', { willReadFrequently: true });
+        sctx.drawImage(img, 0, 0, pw, ph);
+        const imgData = sctx.getImageData(0, 0, pw, ph);
+        const data = imgData.data;
+
+        state.sourceCanvas = sc;
+        state.sourcePixels = data;
+        state.sourcePixW = pw;
+        state.sourcePixH = ph;
+
+        const maxSpan = Math.max(pw, ph);
+        state.normSpanW = (pw / maxSpan) * 1.66;
+        state.normSpanH = (ph / maxSpan) * 1.66;
+
+        // Generate realistic multi-tonal Graphite & Charcoal Portrait (warm paper + velvety shading + crisp micro-lines)
+        const nPx = pw * ph;
+        const gray = new Float32Array(nPx);
+        const inv = new Float32Array(nPx);
+        const hist = new Uint32Array(256);
+        for (let i = 0; i < nPx; i++) {
+          const g = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+          gray[i] = g;
+          hist[Math.min(255, Math.max(0, Math.round(g)))]++;
+        }
+        // Auto-level percentile stretch (2%..98%) so every uploaded photo has rich darks & clean paper highlights
+        let pLow = 0, pHigh = 255, acc = 0;
+        const lowCut = nPx * 0.02, highCut = nPx * 0.98;
+        for (let b = 0; b < 256; b++) {
+          acc += hist[b];
+          if (acc >= lowCut) { pLow = b; break; }
+        }
+        acc = 0;
+        for (let b = 0; b < 256; b++) {
+          acc += hist[b];
+          if (acc >= highCut) { pHigh = b; break; }
+        }
+        const range = Math.max(24, pHigh - pLow);
+        for (let i = 0; i < nPx; i++) {
+          const normG = Math.max(0, Math.min(255, ((gray[i] - pLow) / range) * 255));
+          gray[i] = normG;
+          inv[i] = 255 - normG;
+        }
+
+        // Layer 1: Fine pencil dodge (eyelashes, irises, hair strands, lips)
+        const radFine = Math.max(4, Math.round(Math.min(pw, ph) * 0.011));
+        const blurFine = separableBoxBlur(separableBoxBlur(inv, pw, ph, radFine), pw, ph, radFine);
+
+        // Layer 2: Soft sculptural charcoal dodge (cheekbones, nose bridge, neck shadows)
+        const radWide = Math.max(14, Math.round(Math.min(pw, ph) * 0.042));
+        const blurWide = separableBoxBlur(separableBoxBlur(inv, pw, ph, radWide), pw, ph, radWide);
+
+        // Layer 3: Velvety continuous-tone midtone shading (prevents flat white washout!)
+        const softTone = separableBoxBlur(gray, pw, ph, 2);
+
+        const skCanvas = document.createElement('canvas');
+        skCanvas.width = pw;
+        skCanvas.height = ph;
+        const skCtx = skCanvas.getContext('2d');
+        const skData = skCtx.createImageData(pw, ph);
+        const sd = skData.data;
+
+        for (let y = 0; y < ph; y++) {
+          for (let x = 0; x < pw; x++) {
+            const i = y * pw + x;
+            const dFine = Math.min(255, (gray[i] * 256) / Math.max(1, 256 - blurFine[i]));
+            const dWide = Math.min(255, (gray[i] * 256) / Math.max(1, 256 - blurWide[i]));
+            // Velvety tonal curve: lift light skin cleanly while keeping rich charcoal hair/eyes/shadows
+            const toneLifted = 255 * Math.pow(softTone[i] / 255, 0.58);
+            // Multiply fine pencil + sculptural dodge + velvety midtone shading
+            const dodgeMix = (dFine * 0.52 + dWide * 0.48) / 255;
+            const shadeMix = (0.36 + 0.64 * (toneLifted / 255));
+            let val = Math.pow(Math.max(0, Math.min(1, dodgeMix * shadeMix)), 1.28);
+
+            // Subtle archival paper grain
+            const grain = (((x * 374761393 + y * 668265263) ^ (x * y)) & 15) / 255 - 0.028;
+            val = Math.max(0, Math.min(1, val + grain * 0.42));
+
+            // Map 0..1 to warm charcoal (#191513) -> archival cream paper (#f5efe6)
+            sd[i * 4]     = Math.round(25 + val * 220);
+            sd[i * 4 + 1] = Math.round(21 + val * 218);
+            sd[i * 4 + 2] = Math.round(19 + val * 211);
+            sd[i * 4 + 3] = data[i * 4 + 3];
+          }
+        }
+        skCtx.putImageData(skData, 0, 0);
+        state.sketchCanvas = skCanvas;
+      }
+
+      function extractStudioContours(threshold, targetPoints) {
+        const srcCanvas = state.sourceCanvas;
+        if (!srcCanvas) return [];
+        const maxWork = 520;
+        const scale = Math.min(maxWork / srcCanvas.width, maxWork / srcCanvas.height, 1);
+        const w = Math.max(48, Math.round(srcCanvas.width * scale));
+        const h = Math.max(48, Math.round(srcCanvas.height * scale));
+
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        const octx = off.getContext('2d', { willReadFrequently: true });
+        octx.drawImage(srcCanvas, 0, 0, w, h);
+        const data = octx.getImageData(0, 0, w, h).data;
+
+        const gray = new Float32Array(w * h);
+        const alphaMask = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) {
+          const a = data[i * 4 + 3];
+          alphaMask[i] = a;
+          gray[i] = a < 20 ? 255 : (0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2]);
+        }
+
+        // Dual-scale smoothing for XDoG + Sobel
+        const smooth1 = separableBoxBlur(gray, w, h, 1);
+        const smooth2 = separableBoxBlur(smooth1, w, h, 2);
+
+        const mag = new Float32Array(w * h);
+        const ang = new Float32Array(w * h);
+        let maxMag = 1e-5;
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = y * w + x;
+            const gx =
+              -smooth1[idx - w - 1] + smooth1[idx - w + 1] -
+              2 * smooth1[idx - 1] + 2 * smooth1[idx + 1] -
+              smooth1[idx + w - 1] + smooth1[idx + w + 1];
+            const gy =
+              -smooth1[idx - w - 1] - 2 * smooth1[idx - w] - smooth1[idx - w + 1] +
+              smooth1[idx + w - 1] + 2 * smooth1[idx + w] + smooth1[idx + w + 1];
+            // Combine Sobel gradient with multi-scale dark-ridge XDoG for eyes, lips, hair & fine textures
+            const dogFine = Math.max(0, smooth2[idx] - smooth1[idx]) * 3.1;
+            const dogContrast = Math.abs(smooth1[idx] - gray[idx]) * 1.4;
+            const m = Math.hypot(gx, gy) * 0.38 + dogFine + dogContrast;
+            mag[idx] = m;
+            ang[idx] = Math.atan2(gy, gx);
+            if (m > maxMag) maxMag = m;
+          }
+        }
+
+        // 4-direction Non-Maximum Suppression for crisp 1px-wide ridges
+        const normScale = 255 / maxMag;
+        const edgeMask = new Uint8Array(w * h);
+        const edgeStrength = new Float32Array(w * h);
+        const highThresh = threshold;
+        const useOval = state.maskMode === 'oval';
+
+        for (let y = 2; y < h - 2; y++) {
+          const dy = (y / h) - 0.5;
+          for (let x = 2; x < w - 2; x++) {
+            if (useOval) {
+              const dx = (x / w) - 0.5;
+              if ((dx * dx) / 0.225 + (dy * dy) / 0.24 > 0.98) continue;
+            }
+            const idx = y * w + x;
+            if (alphaMask[idx] < 20) continue;
+            const m = mag[idx] * normScale;
+            if (m < highThresh) continue;
+            let a = (ang[idx] * 180) / Math.PI;
+            if (a < 0) a += 180;
+            let n1 = 0, n2 = 0;
+            if (a < 22.5 || a >= 157.5) {
+              n1 = mag[idx - 1] * normScale;
+              n2 = mag[idx + 1] * normScale;
+            } else if (a < 67.5) {
+              n1 = mag[idx - w + 1] * normScale;
+              n2 = mag[idx + w - 1] * normScale;
+            } else if (a < 112.5) {
+              n1 = mag[idx - w] * normScale;
+              n2 = mag[idx + w] * normScale;
+            } else {
+              n1 = mag[idx - w - 1] * normScale;
+              n2 = mag[idx + w + 1] * normScale;
+            }
+            if (m >= n1 && m >= n2) {
+              edgeMask[idx] = 1;
+              edgeStrength[idx] = m;
+            }
+          }
+        }
+
+        // 8-connected chain tracing so strokes follow continuous anatomy/outlines
+        const visited = new Uint8Array(w * h);
+        const dirs = [
+          [1, 0], [1, 1], [0, 1], [-1, 1],
+          [-1, 0], [-1, -1], [0, -1], [1, -1]
+        ];
+        const chains = [];
+
+        for (let y = 2; y < h - 2; y++) {
+          for (let x = 2; x < w - 2; x++) {
+            const startIdx = y * w + x;
+            if (!edgeMask[startIdx] || visited[startIdx]) continue;
+            const chain = [];
+            let cx = x, cy = y;
+            let prevDir = -1;
+            while (true) {
+              const cIdx = cy * w + cx;
+              visited[cIdx] = 1;
+              chain.push({ x: cx, y: cy, s: edgeStrength[cIdx] });
+              let bestNx = -1, bestNy = -1, bestScore = -1, bestD = -1;
+              for (let d = 0; d < 8; d++) {
+                const nx = cx + dirs[d][0];
+                const ny = cy + dirs[d][1];
+                if (nx < 2 || nx >= w - 2 || ny < 2 || ny >= h - 2) continue;
+                const nIdx = ny * w + nx;
+                if (!edgeMask[nIdx] || visited[nIdx]) continue;
+                let dirBonus = 1.0;
+                if (prevDir >= 0) {
+                  const diff = Math.min(Math.abs(d - prevDir), 8 - Math.abs(d - prevDir));
+                  if (diff === 0) dirBonus = 1.45;
+                  else if (diff === 1) dirBonus = 1.25;
+                }
+                const score = edgeStrength[nIdx] * dirBonus;
+                if (score > bestScore) {
+                  bestScore = score;
+                  bestNx = nx;
+                  bestNy = ny;
+                  bestD = d;
+                }
+              }
+              if (bestNx < 0) break;
+              cx = bestNx;
+              cy = bestNy;
+              prevDir = bestD;
+            }
+            if (chain.length >= 5) {
+              let avgS = 0, avgX = 0, avgY = 0;
+              for (let k = 0; k < chain.length; k++) {
+                avgS += chain[k].s;
+                avgX += chain[k].x;
+                avgY += chain[k].y;
+              }
+              avgS /= chain.length;
+              avgX /= chain.length;
+              avgY /= chain.length;
+              // Portrait Focus boosts subject-zone continuous contours and suppresses outer background foliage/clutter
+              let focusWeight = 1.0;
+              if (state.focusMode === 'portrait') {
+                const dx = (avgX / w) - 0.50;
+                const dy = (avgY / h) - 0.48;
+                const r2 = (dx * dx) / 0.14 + (dy * dy) / 0.18;
+                focusWeight = 0.14 + 0.86 * Math.exp(-r2 * 1.15);
+              }
+              // Smooth each chain with 1 pass of Chaikin corner-cutting for silky hand-drawn pencil lines
+              const smoothChain = [];
+              if (chain.length >= 4) {
+                smoothChain.push(chain[0]);
+                for (let k = 0; k < chain.length - 1; k++) {
+                  const p0 = chain[k], p1 = chain[k + 1];
+                  smoothChain.push({
+                    x: 0.75 * p0.x + 0.25 * p1.x,
+                    y: 0.75 * p0.y + 0.25 * p1.y,
+                    s: 0.5 * (p0.s + p1.s)
+                  });
+                  smoothChain.push({
+                    x: 0.25 * p0.x + 0.75 * p1.x,
+                    y: 0.25 * p0.y + 0.75 * p1.y,
+                    s: 0.5 * (p0.s + p1.s)
+                  });
+                }
+                smoothChain.push(chain[chain.length - 1]);
+              }
+              const finalChain = smoothChain.length ? smoothChain : chain;
+              chains.push({
+                pts: finalChain,
+                score: Math.pow(chain.length, 1.18) * Math.pow(avgS, 0.75) * focusWeight
+              });
+            }
+          }
+        }
+
+        // Fallback if image is very low contrast
+        if (chains.length === 0) {
+          const fallback = [];
+          for (let y = 3; y < h - 3; y += 3) {
+            for (let x = 3; x < w - 3; x += 3) {
+              fallback.push({ x, y, s: mag[y * w + x] * normScale });
+            }
+          }
+          fallback.sort((a, b) => b.s - a.s);
+          chains.push({ pts: fallback.slice(0, Math.min(targetPoints, 512)), score: 1 });
+        }
+
+        // Prioritize strongest & longest chains to fit targetPoints cleanly
+        chains.sort((a, b) => b.score - a.score);
+        const keptChains = [];
+        let totalRaw = 0;
+        const rawBudget = Math.round(targetPoints * 1.85);
+        for (const ch of chains) {
+          if ((totalRaw >= rawBudget && keptChains.length >= 24) || keptChains.length >= 480) break;
+          keptChains.push(ch.pts);
+          totalRaw += ch.pts.length;
+        }
+
+        // Order chains via nearest endpoint (with reversal) to minimize pen jumps
+        const orderedChains = [];
+        const used = new Uint8Array(keptChains.length);
+        let curIdx = 0;
+        // Start near top-center (focal area for portraits & subjects)
+        let bestInit = Infinity;
+        for (let i = 0; i < keptChains.length; i++) {
+          const p0 = keptChains[i][0];
+          const d = Math.hypot(p0.x - w * 0.5, p0.y - h * 0.35);
+          if (d < bestInit) { bestInit = d; curIdx = i; }
+        }
+        used[curIdx] = 1;
+        orderedChains.push(keptChains[curIdx]);
+
+        for (let step = 1; step < keptChains.length; step++) {
+          const lastChain = orderedChains[orderedChains.length - 1];
+          const tail = lastChain[lastChain.length - 1];
+          let bestI = -1, bestDist = Infinity, shouldRev = false;
+          for (let i = 0; i < keptChains.length; i++) {
+            if (used[i]) continue;
+            const ch = keptChains[i];
+            const head = ch[0];
+            const end = ch[ch.length - 1];
+            const dHead = (head.x - tail.x) ** 2 + (head.y - tail.y) ** 2;
+            const dEnd = (end.x - tail.x) ** 2 + (end.y - tail.y) ** 2;
+            if (dHead < bestDist) { bestDist = dHead; bestI = i; shouldRev = false; }
+            if (dEnd < bestDist) { bestDist = dEnd; bestI = i; shouldRev = true; }
+          }
+          if (bestI < 0) break;
+          used[bestI] = 1;
+          orderedChains.push(shouldRev ? keptChains[bestI].slice().reverse() : keptChains[bestI]);
+        }
+
+        // Subsample chains proportionally to exactly targetPoints (preserving jump flags)
+        let sumPts = 0;
+        for (const ch of orderedChains) sumPts += ch.length;
+        const ratio = sumPts > targetPoints ? targetPoints / sumPts : 1;
+
+        const flat = [];
+        const strongCut = highThresh * 1.85;
+        const medCut = highThresh * 1.25;
+        const maxSpan = Math.max(w, h);
+
+        for (let c = 0; c < orderedChains.length; c++) {
+          const ch = orderedChains[c];
+          const take = Math.max(2, Math.round(ch.length * ratio));
+          for (let j = 0; j < take; j++) {
+            const idx = take === 1 ? 0 : Math.min(ch.length - 1, Math.round((j / (take - 1)) * (ch.length - 1)));
+            const p = ch[idx];
+            const nx = ((p.x - w / 2) / maxSpan) * 1.66;
+            const ny = ((p.y - h / 2) / maxSpan) * 1.66;
+            const sw = p.s >= strongCut ? 2 : (p.s >= medCut ? 1 : 0);
+            flat.push({ x: nx, y: ny, jump: j === 0 && flat.length > 0, sw });
+          }
+        }
+
+        // Pad or trim to exact targetPoints for clean power-of-2 Radix-2 FFT
+        if (flat.length > targetPoints) {
+          flat.length = targetPoints;
+        } else if (flat.length < targetPoints && flat.length > 0) {
+          const last = flat[flat.length - 1];
+          while (flat.length < targetPoints) {
+            flat.push({ x: last.x, y: last.y, jump: false, sw: last.sw });
+          }
+        }
+        return flat;
+      }
+
+      // ============================================================
+      // 6. 100% Pixel-Exact Dotted Vector & Living Particles Builder
+      // ============================================================
+      function isInsideMask(u, v) {
+        if (state.maskMode === 'oval') {
+          const dx = u - 0.5;
+          const dy = v - 0.5;
+          return (dx * dx) / 0.225 + (dy * dy) / 0.24 <= 1.0;
+        }
+        return true;
+      }
+
+      function computeMaskAlpha(u, v) {
+        if (state.maskMode === 'oval') {
+          const dx = u - 0.5;
+          const dy = v - 0.5;
+          const r2 = (dx * dx) / 0.225 + (dy * dy) / 0.24;
+          if (r2 > 1.0) return 0;
+          if (r2 > 0.80) return Math.max(10, Math.round(((1.0 - r2) / 0.20) * 255));
+          return 255;
+        }
+        // Soft 2% vignette feather on full frame edges
+        const edge = Math.min(u, 1 - u, v, 1 - v);
+        if (edge < 0.025) return Math.max(20, Math.round((edge / 0.025) * 255));
+        return 255;
+      }
+
+      function buildPixelExactDottedForImage() {
+        if (!state.sourcePixels || !state.sourcePixW) return;
+        const pw = state.sourcePixW;
+        const ph = state.sourcePixH;
+        const indices = [];
+        for (let y = 0; y < ph; y++) {
+          const v = y / ph;
+          for (let x = 0; x < pw; x++) {
+            const u = x / pw;
+            if (isInsideMask(u, v) && state.sourcePixels[(y * pw + x) * 4 + 3] > 20) {
+              indices.push(y * pw + x);
+            }
+          }
+        }
+        const arr = new Int32Array(indices.length);
+        for (let i = 0; i < indices.length; i++) arr[i] = indices[i];
+        let seed = 1337;
+        for (let i = arr.length - 1; i > 0; i--) {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          const j = seed % (i + 1);
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        state.dottedOrder = arr;
+        state.dottedTotalPixels = arr.length;
+
+        const dc = document.createElement('canvas');
+        dc.width = pw;
+        dc.height = ph;
+        state.dottedCanvas = dc;
+        state.dottedCtx = dc.getContext('2d');
+        state.dottedImgData = state.dottedCtx.createImageData(pw, ph);
+        state.dottedDepositedCount = 0;
+
+        // Build ~4,200 living foreground hex-lattice vector particles from real RGB pixels
+        const particles = [];
+        const targetP = 4200;
+        const step = Math.max(4, Math.sqrt((pw * ph) / targetP));
+        const halfStep = step * 0.5;
+        const src = state.sourcePixels;
+        const maxSpan = Math.max(pw, ph);
+        let rowIdx = 0;
+        for (let y = step * 0.5; y < ph - 1; y += step * 0.866) {
+          const xOff = (rowIdx % 2) * halfStep;
+          rowIdx++;
+          for (let x = xOff + step * 0.5; x < pw - 1; x += step) {
+            const u = x / pw;
+            const v = y / ph;
+            if (!isInsideMask(u, v)) continue;
+            const ix = Math.floor(x);
+            const iy = Math.floor(y);
+            const off = (iy * pw + ix) * 4;
+            if (src[off + 3] < 20) continue;
+            const r = src[off], g = src[off + 1], b = src[off + 2];
+            const tx = ((x - pw / 2) / maxSpan) * 1.66;
+            const ty = ((y - ph / 2) / maxSpan) * 1.66;
+            const idx = particles.length;
+            const angle = Math.atan2(ty, tx) + idx * 0.6180339887 * Math.PI * 2;
+            const dist = 1.05 + ((idx % 97) / 97) * 0.85;
+            const distCenter = Math.hypot(tx, ty);
+            const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            const rad = 1.55 + (1 - lum) * 1.15;
+            particles.push({
+              tx, ty,
+              sx: Math.cos(angle) * dist,
+              sy: Math.sin(angle) * dist,
+              x: Math.cos(angle) * dist,
+              y: Math.sin(angle) * dist,
+              vx: 0, vy: 0,
+              rad,
+              col: `rgb(${r},${g},${b})`,
+              delay: Math.min(0.45, distCenter * 0.42),
+              phase: idx * 0.37
+            });
+          }
+        }
+        state.dottedParticles = particles;
+        state.dottedProgress = 0;
+        dottedPixelCounter.textContent = `0 / ${state.dottedTotalPixels.toLocaleString()}`;
+      }
+
+      function buildDottedForMathCurve() {
+        state.dottedOrder = null;
+        state.dottedTotalPixels = 0;
+        state.dottedCanvas = null;
+        state.dottedImgData = null;
+        state.dottedDepositedCount = 0;
+
+        const curve = state.reconstructedCurve.length ? state.reconstructedCurve : state.rawPoints;
+        const theme = THEMES[state.theme] || THEMES.rosegold;
+        const particles = [];
+        const total = Math.min(1800, Math.max(600, curve.length * 3));
+        for (let i = 0; i < total; i++) {
+          const frac = i / total;
+          const fIdx = frac * (curve.length - 1);
+          const i0 = Math.floor(fIdx);
+          const i1 = Math.min(curve.length - 1, i0 + 1);
+          const t = fIdx - i0;
+          const tx = curve[i0].x + (curve[i1].x - curve[i0].x) * t;
+          const ty = curve[i0].y + (curve[i1].y - curve[i0].y) * t;
+          const angle = Math.atan2(ty, tx) + i * 0.6180339887 * Math.PI * 2;
+          const dist = 1.05 + ((i % 97) / 97) * 0.85;
+          particles.push({
+            tx, ty,
+            sx: Math.cos(angle) * dist,
+            sy: Math.sin(angle) * dist,
+            x: Math.cos(angle) * dist,
+            y: Math.sin(angle) * dist,
+            vx: 0, vy: 0,
+            rad: 2.1,
+            col: i % 2 === 0 ? theme.strokeStart : theme.strokeEnd,
+            delay: Math.min(0.45, frac * 0.42),
+            phase: i * 0.37
+          });
+        }
+        state.dottedParticles = particles;
+        state.dottedProgress = 0;
+        dottedPixelCounter.textContent = `${particles.length.toLocaleString()} vectors`;
+      }
+
+      function clearDottedLayer() {
+        if (state.dottedImgData && state.dottedCtx) {
+          state.dottedImgData.data.fill(0);
+          state.dottedCtx.putImageData(state.dottedImgData, 0, 0);
+        }
+        state.dottedDepositedCount = 0;
+        for (const p of state.dottedParticles) {
+          p.x = p.sx;
+          p.y = p.sy;
+          p.vx = 0;
+          p.vy = 0;
+        }
+      }
+
+      function depositPixelExactDots(targetCount) {
+        if (!state.dottedOrder || !state.dottedImgData || !state.sourcePixels) return;
+        const order = state.dottedOrder;
+        const total = state.dottedTotalPixels;
+        const endIdx = Math.min(total, targetCount);
+        if (endIdx <= state.dottedDepositedCount) return;
+
+        const src = state.sourcePixels;
+        const dst = state.dottedImgData.data;
+        const pw = state.sourcePixW;
+        const ph = state.sourcePixH;
+
+        for (let k = state.dottedDepositedCount; k < endIdx; k++) {
+          const p = order[k];
+          const py = Math.floor(p / pw);
+          const px = p - py * pw;
+          const edgeAlpha = computeMaskAlpha(px / pw, py / ph);
+          const off = p * 4;
+          dst[off] = src[off];
+          dst[off + 1] = src[off + 1];
+          dst[off + 2] = src[off + 2];
+          dst[off + 3] = edgeAlpha;
+        }
+        state.dottedDepositedCount = endIdx;
+        state.dottedCtx.putImageData(state.dottedImgData, 0, 0);
+      }
+
+      // ============================================================
+      // 7. Offscreen Progressive Ink Layer & True-Color Sampler
+      // ============================================================
+      function initInkLayer() {
+        if (!state.inkCanvas) {
+          state.inkCanvas = document.createElement('canvas');
+          state.inkCtx = state.inkCanvas.getContext('2d');
+          state.revealCanvas = document.createElement('canvas');
+          state.revealCtx = state.revealCanvas.getContext('2d');
+          state.compCanvas = document.createElement('canvas');
+          state.compCtx = state.compCanvas.getContext('2d');
+        }
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cw = Math.max(1, Math.round(state.canvasWidth * dpr));
+        const ch = Math.max(1, Math.round(state.canvasHeight * dpr));
+        [state.inkCanvas, state.revealCanvas, state.compCanvas].forEach(c => {
+          c.width = cw;
+          c.height = ch;
+        });
+        state.inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        state.revealCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        state.compCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        state.inkLastDrawnIdx = -1;
+      }
+
+      function clearInkLayer() {
+        if (!state.inkCtx) return;
+        [state.inkCtx, state.revealCtx, state.compCtx].forEach(c => {
+          if (!c) return;
+          c.save();
+          c.setTransform(1, 0, 0, 1, 0, 0);
+          c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+          c.restore();
+        });
+        state.inkLastDrawnIdx = -1;
+      }
+
+      function sampleSourceColor(nx, ny, isFine) {
+        if (!state.sourcePixels || !state.sourcePixW) return null;
+        const u = nx / state.normSpanW + 0.5;
+        const v = ny / state.normSpanH + 0.5;
+        if (u < 0 || u > 1 || v < 0 || v > 1) return null;
+        const ix = Math.min(state.sourcePixW - 1, Math.max(0, Math.floor(u * state.sourcePixW)));
+        const iy = Math.min(state.sourcePixH - 1, Math.max(0, Math.floor(v * state.sourcePixH)));
+        const off = (iy * state.sourcePixW + ix) * 4;
+        let r = state.sourcePixels[off];
+        let g = state.sourcePixels[off + 1];
+        let b = state.sourcePixels[off + 2];
+        const theme = THEMES[state.theme] || THEMES.rosegold;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (theme.isLight) {
+          if (lum > 185) {
+            const darken = isFine ? 0.72 : 0.60;
+            r = Math.round(r * darken);
+            g = Math.round(g * darken);
+            b = Math.round(b * darken);
+          } else {
+            r = Math.round(r * 0.85);
+            g = Math.round(g * 0.85);
+            b = Math.round(b * 0.85);
+          }
+          return `rgba(${r & 248},${g & 248},${b & 248},${isFine ? 0.52 : 0.90})`;
+        } else {
+          if (lum < 75) {
+            const lift = 68;
+            r = Math.min(255, Math.round(r + lift));
+            g = Math.min(255, Math.round(g + lift));
+            b = Math.min(255, Math.round(b + lift));
+          }
+          return `rgba(${r & 248},${g & 248},${b & 248},${isFine ? 0.58 : 0.94})`;
+        }
+      }
+
+      function drawInkRange(fromIdx, toIdx) {
+        const curve = state.reconstructedCurve;
+        const cLen = curve.length;
+        if (cLen < 2 || !state.inkCtx) return;
+        const ictx = state.inkCtx;
+        const theme = THEMES[state.theme] || THEMES.rosegold;
+        const w = state.canvasWidth;
+        const h = state.canvasHeight;
+        const s = state.scaleFactor;
+
+        const baseLW = state.mode === 'photo'
+          ? (theme.isLight ? 1.05 : 1.55)
+          : 2.35;
+        const useTrueColor = state.trueColor && state.mode === 'photo' && Boolean(state.sourcePixels);
+
+        const startI = Math.max(1, fromIdx);
+        const endI = Math.min(cLen - 1, toIdx);
+        if (endI < startI) return;
+
+        ictx.save();
+        ictx.translate(w / 2, h / 2);
+        ictx.lineCap = 'round';
+        ictx.lineJoin = 'round';
+        if (state.showGlow && !theme.isLight) {
+          ictx.shadowColor = theme.glow;
+          ictx.shadowBlur = state.mode === 'photo' ? 4 : 9;
+        }
+
+        if (useTrueColor) {
+          let prevP = curve[startI - 1];
+          let batchColor = null;
+          let batchFine = false;
+          let hasPath = false;
+
+          const flushBatch = () => {
+            if (!hasPath) return;
+            ictx.strokeStyle = batchColor;
+            ictx.lineWidth = batchFine ? baseLW * 0.56 : baseLW;
+            ictx.stroke();
+            hasPath = false;
+          };
+
+          for (let i = startI; i <= endI; i++) {
+            const currP = curve[i];
+            const dist = Math.hypot(currP.x - prevP.x, currP.y - prevP.y);
+            const isJump = state.cleanJumps && (prevP.jump || currP.jump || (state.mode === 'photo' && dist > 0.095));
+            if (isJump) {
+              flushBatch();
+              prevP = currP;
+              continue;
+            }
+            const isFine = currP.sw === 0;
+            const col = sampleSourceColor((prevP.x + currP.x) * 0.5, (prevP.y + currP.y) * 0.5, isFine) || theme.strokeStart;
+            if (col !== batchColor || isFine !== batchFine || !hasPath) {
+              flushBatch();
+              batchColor = col;
+              batchFine = isFine;
+              ictx.beginPath();
+              ictx.moveTo(prevP.x * s, prevP.y * s);
+              hasPath = true;
+            }
+            ictx.lineTo(currP.x * s, currP.y * s);
+            prevP = currP;
+          }
+          flushBatch();
+        } else {
+          const strokeGrad = ictx.createLinearGradient(-s, -s, s, s);
+          strokeGrad.addColorStop(0, theme.strokeStart);
+          strokeGrad.addColorStop(1, theme.strokeEnd);
+
+          // Main strokes
+          ictx.strokeStyle = strokeGrad;
+          ictx.lineWidth = baseLW;
+          ictx.beginPath();
+          let active = false;
+          let prevP = curve[startI - 1];
+          for (let i = startI; i <= endI; i++) {
+            const currP = curve[i];
+            if (currP.sw === 0) { active = false; prevP = currP; continue; }
+            const dist = Math.hypot(currP.x - prevP.x, currP.y - prevP.y);
+            const isJump = state.cleanJumps && (prevP.jump || currP.jump || (state.mode === 'photo' && dist > 0.095));
+            if (isJump) {
+              active = false;
+            } else {
+              if (!active) { ictx.moveTo(prevP.x * s, prevP.y * s); active = true; }
+              ictx.lineTo(currP.x * s, currP.y * s);
+            }
+            prevP = currP;
+          }
+          ictx.stroke();
+
+          // Fine detail strokes
+          ictx.lineWidth = baseLW * 0.56;
+          ictx.globalAlpha = 0.52;
+          ictx.beginPath();
+          active = false;
+          prevP = curve[startI - 1];
+          for (let i = startI; i <= endI; i++) {
+            const currP = curve[i];
+            if (currP.sw !== 0) { active = false; prevP = currP; continue; }
+            const dist = Math.hypot(currP.x - prevP.x, currP.y - prevP.y);
+            const isJump = state.cleanJumps && (prevP.jump || currP.jump || (state.mode === 'photo' && dist > 0.095));
+            if (isJump) {
+              active = false;
+            } else {
+              if (!active) { ictx.moveTo(prevP.x * s, prevP.y * s); active = true; }
+              ictx.lineTo(currP.x * s, currP.y * s);
+            }
+            prevP = currP;
+          }
+          ictx.stroke();
+        }
+        ictx.restore();
+
+        // Paint synchronized feathered graphite-shading reveal mask right along the moving epicycle stylus
+        if (state.mode === 'photo' && state.revealCtx) {
+          const rctx = state.revealCtx;
+          const brushR = Math.max(16, s * 0.13);
+          rctx.save();
+          rctx.translate(w / 2, h / 2);
+          rctx.lineCap = 'round';
+          rctx.lineJoin = 'round';
+          rctx.strokeStyle = 'rgba(255,255,255,0.68)';
+          rctx.lineWidth = brushR;
+          rctx.shadowColor = 'rgba(255,255,255,0.92)';
+          rctx.shadowBlur = brushR * 0.7;
+          rctx.beginPath();
+          let rAct = false;
+          let rPrev = curve[startI - 1];
+          for (let i = startI; i <= endI; i++) {
+            const cP = curve[i];
+            const dist = Math.hypot(cP.x - rPrev.x, cP.y - rPrev.y);
+            const isJump = state.cleanJumps && (rPrev.jump || cP.jump || dist > 0.095);
+            if (isJump) {
+              rAct = false;
+            } else {
+              if (!rAct) { rctx.moveTo(rPrev.x * s, rPrev.y * s); rAct = true; }
+              rctx.lineTo(cP.x * s, cP.y * s);
+            }
+            rPrev = cP;
+          }
+          rctx.stroke();
+          rctx.restore();
+        }
+
+        state.inkLastDrawnIdx = Math.max(state.inkLastDrawnIdx, endI);
+      }
+
+      // ============================================================
+      // 8. State Loading, UI Sync & Telemetry
+      // ============================================================
+      function sliderPosToK(pos, maxK) {
+        if (pos >= 1000) return maxK;
+        if (pos <= 0) return Math.min(3, maxK);
+        const minLog = Math.log(3);
+        const maxLog = Math.log(Math.max(3, maxK));
+        return Math.max(3, Math.min(maxK, Math.round(Math.exp(minLog + (pos / 1000) * (maxLog - minLog)))));
+      }
+
+      function kToSliderPos(k, maxK) {
+        if (maxK <= 3 || k >= maxK) return 1000;
+        if (k <= 3) return 0;
+        const minLog = Math.log(3);
+        const maxLog = Math.log(maxK);
+        return Math.max(0, Math.min(1000, Math.round(((Math.log(k) - minLog) / (maxLog - minLog)) * 1000)));
+      }
+
+      function updateHarmonicLabels() {
+        const totalN = Math.max(32, state.customN);
+        const k = Math.max(3, Math.min(state.customK, totalN));
+        harmonicsVal.textContent = `${k.toLocaleString()} / ${totalN.toLocaleString()}`;
+        sampleCountLabel.textContent = totalN.toLocaleString();
+        inputN.value = totalN;
+        inputK.value = k;
+        harmonicsSlider.value = kToSliderPos(k, totalN);
+        if (state.animMode === 'dotted' && state.mode === 'photo') {
+          harmonicBadge.textContent = `${state.dottedTotalPixels.toLocaleString()} px · Pixel-Exact`;
+        } else {
+          harmonicBadge.textContent = `N = ${totalN.toLocaleString()} · K = ${k.toLocaleString()}`;
+        }
+      }
+
+      function updateFormulaDisplay() {
+        const f = state.fourier;
+        if (!f.length) return;
+        const terms = f.slice(0, 5).map(c => {
+          const ampStr = c.amp.toFixed(3);
+          const sign = c.freq >= 0 ? '' : '-';
+          const absFreq = Math.abs(c.freq);
+          const phaseStr = c.phase >= 0 ? `+${c.phase.toFixed(2)}` : c.phase.toFixed(2);
+          return `${ampStr}·e^(i(${sign}${absFreq}t${phaseStr}))`;
+        });
+        const totalH = Math.max(32, state.customN);
+        const k = Math.max(3, Math.min(state.customK, totalH));
+        formulaReadout.textContent = `z(t) = ${terms.join(' + ')} + … (${k.toLocaleString()} harmonics)`;
+
+        topHarmonicsRow.innerHTML = f.slice(0, 4).map((c, idx) => `
+          <div class="bg-slate-900/75 border border-slate-800/90 rounded-xl px-2.5 py-2 flex items-center justify-between">
+            <span class="text-slate-400">ω${idx + 1} = <strong class="text-slate-100">${c.freq >= 0 ? '+' : ''}${c.freq}</strong></span>
+            <span class="text-rose-300">r = ${c.amp.toFixed(3)}</span>
+          </div>
+        `).join('');
+      }
+
+      function loadPoints(points, labelText) {
+        state.rawPoints = points;
+        state.fourier = computeDFT(points);
+        if (!state.userSetCustomNK) {
+          state.customN = points.length;
+          state.customK = points.length;
+        } else {
+          state.customK = Math.min(state.customK, state.customN);
+        }
+        state.harmonics = state.customK;
+        rebuildReconstructedCurve();
+        state.time = 0;
+        state.completed = false;
+        state.playing = true;
+        clearInkLayer();
+        modeBadge.textContent = labelText;
+        drawnPointsCounter.textContent = `0 / ${state.customN.toLocaleString()}`;
+        updateHarmonicLabels();
+        updateFormulaDisplay();
+        updatePlayButton();
+        statusDot.classList.add('animate-pulse');
+
+        if (state.mode === 'photo') {
+          buildPixelExactDottedForImage();
+        } else {
+          buildDottedForMathCurve();
+        }
+      }
+
+      function setPreset(name) {
+        state.mode = name;
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          const active = btn.dataset.preset === name;
+          btn.className = active
+            ? 'preset-btn px-2.5 py-2 rounded-lg text-xs font-medium border border-rose-500/50 bg-rose-500/15 text-rose-200 transition cursor-pointer flex items-center justify-center gap-1.5'
+            : 'preset-btn px-2.5 py-2 rounded-lg text-xs font-medium border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5';
+        });
+
+        drawHintPill.classList.toggle('hidden', name !== 'draw');
+        btnClearPhoto.classList.toggle('hidden', !state.uploadedImage);
+        btnOpenEditor.classList.toggle('hidden', !state.originalImage);
+        ghostControlWrap.classList.add('hidden');
+        trueColorWrap.classList.add('hidden');
+
+        if (name === 'butterfly') {
+          loadPoints(generateButterflyPreset(), 'Butterfly Curve');
+        } else if (name === 'rose') {
+          loadPoints(generateRosePreset(), 'Classical Rose');
+        } else if (name === 'heart') {
+          loadPoints(generateHeartPreset(), 'Heart Curve');
+        } else if (name === 'draw') {
+          state.playing = false;
+          state.time = 0;
+          state.freehandPoints = [];
+          clearInkLayer();
+          modeBadge.textContent = 'Freehand Draw';
+          updatePlayButton();
+          showToast('Draw any shape on the canvas — release to animate with Fourier epicycles');
+        }
+      }
+
+      function processUploadedPhoto() {
+        if (!state.uploadedImage) return;
+        processingOverlay.classList.remove('hidden');
+        processingText.textContent = 'Extracting high-precision contours & FFT...';
+
+        setTimeout(() => {
+          try {
+            const MAX_LIMIT = 90000000;
+            const rawEdge = Math.max(1, Math.min(MAX_LIMIT, Math.round(state.edgeSensitivity)));
+            // 1..120 = direct ridge threshold; >120 up to 90,000,000 = ultra-fine detail extraction without blanking
+            const effectiveThresh = rawEdge <= 120
+              ? Math.max(12, rawEdge)
+              : Math.max(14, Math.round(34 - Math.log10(rawEdge / 120) * 3.4));
+            const rawRes = Math.max(64, Math.min(MAX_LIMIT, Math.round(state.contourResolution)));
+            const baseExtractN = Math.min(8192, Math.max(256, rawRes));
+
+            const pts = extractStudioContours(effectiveThresh, baseExtractN);
+            state.mode = 'photo';
+            // Ensure Fourier Epicycles mode is active and dynamically drawing the uploaded image
+            if (state.animMode !== 'fourier') {
+              setAnimMode('fourier');
+            }
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+              btn.className = 'preset-btn px-2.5 py-2 rounded-lg text-xs font-medium border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5';
+            });
+            drawHintPill.classList.add('hidden');
+            btnClearPhoto.classList.remove('hidden');
+            btnOpenEditor.classList.remove('hidden');
+            ghostControlWrap.classList.remove('hidden');
+            trueColorWrap.classList.remove('hidden');
+
+            const wasFullK = state.customK >= state.customN;
+            state.customN = rawRes;
+            state.customK = wasFullK ? rawRes : Math.min(state.customK, rawRes);
+            state.userSetCustomNK = true;
+
+            const shortName = state.uploadedFileName
+              ? state.uploadedFileName.replace(/\.[^/.]+$/, '').slice(0, 22)
+              : 'Uploaded Image';
+            loadPoints(pts, shortName);
+            showToast(`Drawing ${shortName} with Fourier Epicycles (N = ${rawRes.toLocaleString()})`);
+          } finally {
+            processingOverlay.classList.add('hidden');
+          }
+        }, 25);
+      }
+
+      function handlePhotoFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image file (JPG, PNG, WebP)');
+          return;
+        }
+        processingOverlay.classList.remove('hidden');
+        processingText.textContent = 'Preparing studio buffers & pencil sketch...';
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            processingOverlay.classList.add('hidden');
+            state.originalImage = img;
+            state.uploadedImage = img;
+            state.uploadedFileName = file.name || 'Pasted Image';
+            photoThumb.src = ev.target.result;
+            photoFileName.textContent = state.uploadedFileName;
+            photoDimensions.textContent = `${img.width} × ${img.height} px`;
+            dropEmptyState.classList.add('hidden');
+            dropLoadedState.classList.remove('hidden');
+            btnOpenEditor.classList.remove('hidden');
+            btnClearPhoto.classList.remove('hidden');
+
+            // Open integrated Crop & Filter Studio with live preview before Fourier tracing
+            openImageEditor(img, true);
+          };
+          img.onerror = () => {
+            processingOverlay.classList.add('hidden');
+            showToast('Could not read that image file');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // ============================================================
+      // 9. Canvas Sizing, Background & Rendering Loop
+      // ============================================================
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.canvasWidth = Math.max(280, rect.width);
+        state.canvasHeight = Math.max(260, rect.height);
+        canvas.width = Math.round(state.canvasWidth * dpr);
+        canvas.height = Math.round(state.canvasHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        state.scaleFactor = Math.min(state.canvasWidth, state.canvasHeight) * 0.45;
+        initInkLayer();
+        if (state.reconstructedCurve.length > 1 && state.time > 0) {
+          const cLen = state.reconstructedCurve.length;
+          const idxEnd = Math.min(cLen - 1, Math.round((state.time / (Math.PI * 2)) * (cLen - 1)));
+          if (idxEnd >= 1) drawInkRange(1, idxEnd);
+        }
+      }
+
+      function sampleCurveAt(t) {
+        const curve = state.reconstructedCurve;
+        const N = curve.length;
+        if (N === 0) return { x: 0, y: 0 };
+        const normT = Math.max(0, Math.min(0.999999, t / (Math.PI * 2)));
+        const fIdx = normT * (N - 1);
+        const i0 = Math.floor(fIdx);
+        const i1 = Math.min(N - 1, i0 + 1);
+        const frac = fIdx - i0;
+        return {
+          x: curve[i0].x + (curve[i1].x - curve[i0].x) * frac,
+          y: curve[i0].y + (curve[i1].y - curve[i0].y) * frac
+        };
+      }
+
+      function evaluateEpicycles(t, count) {
+        let x = 0, y = 0;
+        const joints = [{ x: 0, y: 0, r: 0 }];
+        const effCount = state.customN > 0
+          ? Math.max(3, Math.round((Math.min(count, state.customN) / state.customN) * state.fourier.length))
+          : state.fourier.length;
+        const visLimit = Math.min(effCount, state.fourier.length, 180);
+        for (let i = 0; i < visLimit; i++) {
+          const c = state.fourier[i];
+          const angle = c.freq * t + c.phase;
+          const prevX = x, prevY = y;
+          x += c.amp * Math.cos(angle);
+          y += c.amp * Math.sin(angle);
+          joints.push({ x, y, prevX, prevY, r: c.amp });
+        }
+        const exact = sampleCurveAt(t);
+        const remR = Math.hypot(exact.x - x, exact.y - y);
+        if (remR > 1e-4) {
+          joints.push({ x: exact.x, y: exact.y, prevX: x, prevY: y, r: remR });
+        }
+        return { x: exact.x, y: exact.y, joints };
+      }
+
+      function drawBackground(theme) {
+        const w = state.canvasWidth;
+        const h = state.canvasHeight;
+        const grad = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, Math.max(w, h) * 0.72);
+        grad.addColorStop(0, theme.bgGrad[0]);
+        grad.addColorStop(1, theme.bgGrad[1]);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = theme.grid;
+        ctx.lineWidth = 1;
+        const step = Math.max(36, Math.round(state.scaleFactor / 3));
+        const cx = w / 2;
+        const cy = h / 2;
+        ctx.beginPath();
+        for (let x = cx % step; x < w; x += step) {
+          ctx.moveTo(x, 0); ctx.lineTo(x, h);
+        }
+        for (let y = cy % step; y < h; y += step) {
+          ctx.moveTo(0, y); ctx.lineTo(w, y);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = theme.isLight ? 'rgba(120, 90, 60, 0.12)' : 'rgba(148, 163, 184, 0.12)';
+        ctx.beginPath();
+        ctx.moveTo(0, cy); ctx.lineTo(w, cy);
+        ctx.moveTo(cx, 0); ctx.lineTo(cx, h);
+        ctx.stroke();
+      }
+
+      function renderDottedVector(dt, timestamp, theme) {
+        const w = state.canvasWidth;
+        const h = state.canvasHeight;
+        const s = state.scaleFactor;
+        const particles = state.dottedParticles;
+
+        if (state.playing && !state.completed) {
+          const dotDur = Math.max(6, state.durationSec * 0.45);
+          state.dottedProgress = Math.min(1, state.dottedProgress + (dt / dotDur) * state.speed);
+          if (state.mode === 'photo' && state.dottedTotalPixels > 0) {
+            const targetPx = Math.round(Math.pow(state.dottedProgress, 0.85) * state.dottedTotalPixels);
+            depositPixelExactDots(targetPx);
+            dottedPixelCounter.textContent = `${state.dottedDepositedCount.toLocaleString()} / ${state.dottedTotalPixels.toLocaleString()}`;
+          }
+          if (state.dottedProgress >= 1) {
+            if (state.mode === 'photo' && state.dottedTotalPixels > 0) {
+              depositPixelExactDots(state.dottedTotalPixels);
+              dottedPixelCounter.textContent = `${state.dottedTotalPixels.toLocaleString()} / ${state.dottedTotalPixels.toLocaleString()}`;
+            }
+            if (state.autoLoop) {
+              state.dottedProgress = 0;
+              clearDottedLayer();
+            } else {
+              state.completed = true;
+              statusDot.classList.remove('animate-pulse');
+            }
+          }
+          timelineSlider.value = Math.round(state.dottedProgress * 1000);
+          phaseLabel.textContent = `${Math.round(state.dottedProgress * 100)}%`;
+        }
+
+        const prog = state.dottedProgress;
+        const tSec = timestamp * 0.001;
+        const pNormX = (state.pointerX - w / 2) / s;
+        const pNormY = (state.pointerY - h / 2) / s;
+
+        ctx.save();
+        ctx.translate(w / 2, h / 2);
+
+        // Draw 100% pixel-exact 1x1px ImageData buffer when an image is loaded
+        if (state.mode === 'photo' && state.dottedCanvas && state.dottedDepositedCount > 0) {
+          const drawW = state.normSpanW * s;
+          const drawH = state.normSpanH * s;
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(state.dottedCanvas, -drawW / 2, -drawH / 2, drawW, drawH);
+        }
+
+        // Living interactive foreground vector particles
+        const scaleR = Math.max(0.55, s / 420);
+        const springK = 5.5 + prog * 9.5;
+        const damping = 0.80;
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const localP = Math.max(0, Math.min(1, (prog - p.delay) / Math.max(0.15, 1 - p.delay)));
+          if (localP <= 0.001) continue;
+
+          let targetX = p.tx;
+          let targetY = p.ty;
+          if (state.livingBreathe && localP > 0.85) {
+            const breathAmp = 0.0018 * (localP - 0.85) / 0.15;
+            targetX += Math.cos(tSec * 2.1 + p.phase) * breathAmp;
+            targetY += Math.sin(tSec * 1.8 + p.phase) * breathAmp;
+          }
+
+          const dx = targetX - p.x;
+          const dy = targetY - p.y;
+          const swirl = (1 - localP) * 2.4;
+          p.vx = (p.vx + (dx * springK - dy * swirl) * dt) * damping;
+          p.vy = (p.vy + (dy * springK + dx * swirl) * dt) * damping;
+
+          if (state.pointerActive) {
+            const mdx = p.x - pNormX;
+            const mdy = p.y - pNormY;
+            const md2 = mdx * mdx + mdy * mdy;
+            if (md2 < 0.045 && md2 > 1e-6) {
+              const md = Math.sqrt(md2);
+              const push = (0.212 - md) * 0.22;
+              p.vx += (mdx / md) * push;
+              p.vy += (mdy / md) * push;
+            }
+          }
+
+          p.x += p.vx;
+          p.y += p.vy;
+
+          const sx = p.x * s;
+          const sy = p.y * s;
+          const speedSq = p.vx * p.vx + p.vy * p.vy;
+
+          if (state.vectorTrails && speedSq > 0.000018) {
+            ctx.strokeStyle = p.col;
+            ctx.globalAlpha = Math.min(0.65, Math.sqrt(speedSq) * 16);
+            ctx.lineWidth = Math.max(0.8, p.rad * scaleR * 0.55);
+            ctx.beginPath();
+            ctx.moveTo(sx - p.vx * s * 4.5, sy - p.vy * s * 4.5);
+            ctx.lineTo(sx, sy);
+            ctx.stroke();
+          }
+
+          const dotAlpha = state.mode === 'photo'
+            ? (localP < 0.9 ? 0.72 : 0.28)
+            : 0.92;
+          ctx.fillStyle = p.col;
+          ctx.globalAlpha = dotAlpha;
+          const rDot = p.rad * scaleR * (0.65 + 0.25 * localP);
+          ctx.beginPath();
+          ctx.arc(sx, sy, rDot, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.globalAlpha = 1;
+        ctx.restore();
+      }
+
+      function render(timestamp) {
+        const dt = state.lastTimestamp ? Math.min((timestamp - state.lastTimestamp) / 1000, 0.05) : 0.016;
+        state.lastTimestamp = timestamp;
+
+        const theme = THEMES[state.theme] || THEMES.rosegold;
+        const w = state.canvasWidth;
+        const h = state.canvasHeight;
+        const s = state.scaleFactor;
+
+        drawBackground(theme);
+
+        // Freehand drawing preview
+        if (state.mode === 'draw' && (state.isDrawingFreehand || state.fourier.length === 0)) {
+          if (state.freehandPoints.length > 1) {
+            ctx.save();
+            ctx.strokeStyle = theme.strokeStart;
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(state.freehandPoints[0].sx, state.freehandPoints[0].sy);
+            for (let i = 1; i < state.freehandPoints.length; i++) {
+              ctx.lineTo(state.freehandPoints[i].sx, state.freehandPoints[i].sy);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+          requestAnimationFrame(render);
+          return;
+        }
+
+        if (state.animMode === 'dotted') {
+          renderDottedVector(dt, timestamp, theme);
+          requestAnimationFrame(render);
+          return;
+        }
+
+        // Fourier Epicycles mode
+        const twoPi = Math.PI * 2;
+        const curve = state.reconstructedCurve;
+        const cLen = curve.length;
+
+        if (state.playing && !state.completed && cLen > 1) {
+          const totalN = Math.max(2, state.customN);
+          const angularVel = (twoPi / state.durationSec) * state.speed;
+          const nextTime = Math.min(twoPi, state.time + angularVel * dt);
+          const cIdxEnd = Math.min(cLen - 1, Math.ceil((nextTime / twoPi) * (cLen - 1)));
+          const cIdxFrom = Math.max(1, state.inkLastDrawnIdx + 1);
+          if (cIdxEnd >= cIdxFrom) {
+            drawInkRange(cIdxFrom, cIdxEnd);
+          }
+          const displayDrawn = Math.min(totalN, Math.round((nextTime / twoPi) * totalN));
+          drawnPointsCounter.textContent = `${displayDrawn.toLocaleString()} / ${totalN.toLocaleString()}`;
+          state.time = nextTime;
+
+          if (state.time >= twoPi - 1e-6) {
+            if (state.inkLastDrawnIdx < cLen - 1) {
+              drawInkRange(Math.max(1, state.inkLastDrawnIdx + 1), cLen - 1);
+            }
+            drawnPointsCounter.textContent = `${totalN.toLocaleString()} / ${totalN.toLocaleString()}`;
+            if (state.autoLoop) {
+              state.time = 0;
+              clearInkLayer();
+            } else {
+              state.completed = true;
+              state.playing = false;
+              updatePlayButton();
+              statusDot.classList.remove('animate-pulse');
+            }
+          }
+          timelineSlider.value = Math.round((state.time / twoPi) * 1000);
+        }
+
+        phaseLabel.textContent = `${(state.time / Math.PI).toFixed(2)}π`;
+        const evalNow = evaluateEpicycles(state.time, state.harmonics);
+        liveCoord.textContent = `${evalNow.x.toFixed(2)} ${evalNow.y >= 0 ? '+' : '-'} ${Math.abs(evalNow.y).toFixed(2)}i`;
+
+        ctx.save();
+        if (state.followTip && !state.completed) {
+          const zoom = 2.1;
+          ctx.translate(w / 2 - evalNow.x * s * zoom, h / 2 - evalNow.y * s * zoom);
+          ctx.scale(zoom, zoom);
+        } else {
+          ctx.translate(w / 2, h / 2);
+        }
+
+        // Synchronized Graphite / Photo Shading Reveal — hidden on upload, activates strictly as the epicycle pen draws!
+        if (state.mode === 'photo' && state.finishMode !== 'lines' && state.ghostOpacity > 0.01 && state.inkLastDrawnIdx >= 1 && state.time > 0) {
+          const activeImg = state.finishMode === 'sketch' ? state.sketchCanvas : state.sourceCanvas;
+          if (activeImg && state.compCtx && state.revealCanvas) {
+            const drawW = state.normSpanW * s;
+            const drawH = state.normSpanH * s;
+            const progress = Math.min(1, state.time / twoPi);
+
+            // Composite active portrait masked strictly to regions already drawn by the epicycle stylus
+            const cctx = state.compCtx;
+            cctx.save();
+            cctx.setTransform(1, 0, 0, 1, 0, 0);
+            cctx.clearRect(0, 0, state.compCanvas.width, state.compCanvas.height);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            cctx.translate(w / 2, h / 2);
+            if (state.maskMode === 'oval') {
+              cctx.beginPath();
+              cctx.ellipse(0, 0, drawW * 0.46, drawH * 0.48, 0, 0, Math.PI * 2);
+              cctx.clip();
+            }
+            cctx.drawImage(activeImg, -drawW / 2, -drawH / 2, drawW, drawH);
+            cctx.setTransform(1, 0, 0, 1, 0, 0);
+            cctx.globalCompositeOperation = 'destination-in';
+            cctx.drawImage(state.revealCanvas, 0, 0);
+            cctx.restore();
+
+            ctx.save();
+            if (state.finishMode === 'sketch' && theme.isLight) {
+              ctx.globalCompositeOperation = 'multiply';
+            }
+            // Zero image visible on upload; final 6% gently polishes seamless tonal completeness
+            const finalPolish = progress > 0.94
+              ? state.ghostOpacity * ((progress - 0.94) / 0.06)
+              : 0;
+            if (finalPolish > 0.005) {
+              ctx.save();
+              ctx.globalAlpha = finalPolish;
+              if (state.maskMode === 'oval') {
+                ctx.beginPath();
+                ctx.ellipse(0, 0, drawW * 0.46, drawH * 0.48, 0, 0, Math.PI * 2);
+                ctx.clip();
+              }
+              ctx.drawImage(activeImg, -drawW / 2, -drawH / 2, drawW, drawH);
+              ctx.restore();
+            }
+            // Draw the stylus-revealed velvety graphite shading layer
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalAlpha = state.ghostOpacity;
+            if (state.followTip && !state.completed) {
+              const dpr = Math.min(window.devicePixelRatio || 1, 2);
+              const zoom = 2.1;
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              ctx.translate(w / 2 - evalNow.x * s * zoom, h / 2 - evalNow.y * s * zoom);
+              ctx.scale(zoom, zoom);
+              ctx.drawImage(state.compCanvas, -w / 2, -h / 2, w, h);
+            } else {
+              ctx.drawImage(state.compCanvas, 0, 0);
+            }
+            ctx.restore();
+            ctx.restore();
+          }
+        }
+
+        // Composite progressive offscreen Fourier ink layer
+        if (state.inkCanvas) {
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          if (state.followTip && !state.completed) {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const zoom = 2.1;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.translate(w / 2 - evalNow.x * s * zoom, h / 2 - evalNow.y * s * zoom);
+            ctx.scale(zoom, zoom);
+            ctx.drawImage(state.inkCanvas, -w / 2, -h / 2, w, h);
+          } else {
+            ctx.drawImage(state.inkCanvas, 0, 0);
+          }
+          ctx.restore();
+        }
+
+        // Rotating Epicycles & Vectors (fade out smoothly when complete)
+        if (!state.completed) {
+          const joints = evalNow.joints;
+          for (let i = 1; i < joints.length; i++) {
+            const j = joints[i];
+            const px = j.prevX * s;
+            const py = j.prevY * s;
+            const nx = j.x * s;
+            const ny = j.y * s;
+            const radius = j.r * s;
+            if (radius < 0.7) continue;
+
+            if (state.showEpicycles) {
+              ctx.strokeStyle = theme.circle;
+              ctx.lineWidth = i < 8 ? 1.2 : 0.75;
+              ctx.beginPath();
+              ctx.arc(px, py, radius, 0, twoPi);
+              ctx.stroke();
+            }
+            if (state.showVectors) {
+              ctx.strokeStyle = theme.vector;
+              ctx.lineWidth = i < 8 ? 1.3 : 0.8;
+              ctx.beginPath();
+              ctx.moveTo(px, py);
+              ctx.lineTo(nx, ny);
+              ctx.stroke();
+            }
+          }
+
+          // Glowing drawing stylus tip
+          const tipX = evalNow.x * s;
+          const tipY = evalNow.y * s;
+          ctx.save();
+          ctx.fillStyle = theme.tip;
+          ctx.shadowColor = theme.strokeStart;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, 4.2, 0, twoPi);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.restore();
+        requestAnimationFrame(render);
+      }
+
+      function rebuildPathUpTo(targetTime) {
+        clearInkLayer();
+        const cLen = state.reconstructedCurve.length;
+        if (cLen < 2) return;
+        const frac = Math.max(0, Math.min(1, targetTime / (Math.PI * 2)));
+        const cIdxEnd = Math.min(cLen - 1, Math.round(frac * (cLen - 1)));
+        if (cIdxEnd >= 1) drawInkRange(1, cIdxEnd);
+        const totalN = Math.max(2, state.customN);
+        drawnPointsCounter.textContent = `${Math.round(frac * totalN).toLocaleString()} / ${totalN.toLocaleString()}`;
+      }
+
+      function updatePlayButton() {
+        playIcon.setAttribute('data-lucide', state.playing ? 'pause' : 'play');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function setTheme(themeKey) {
+        if (!THEMES[themeKey]) return;
+        state.theme = themeKey;
+        document.querySelectorAll('.theme-btn').forEach(b => {
+          const active = b.dataset.theme === state.theme;
+          b.className = active
+            ? 'theme-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-rose-400 bg-rose-500/20 text-rose-200 cursor-pointer'
+            : 'theme-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer';
+        });
+        if (state.animMode === 'fourier' && state.time > 0) {
+          rebuildPathUpTo(state.time);
+        } else if (state.animMode === 'dotted' && state.mode !== 'photo') {
+          buildDottedForMathCurve();
+        }
+      }
+
+      // ============================================================
+      // 10. Pointer Interaction (Ripple + Freehand Draw)
+      // ============================================================
+      function getCanvasPointer(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return { sx: clientX - rect.left, sy: clientY - rect.top };
+      }
+
+      function finishFreehand() {
+        if (!state.isDrawingFreehand) return;
+        state.isDrawingFreehand = false;
+        if (state.freehandPoints.length < 10) {
+          showToast('Draw a slightly longer stroke to decompose into epicycles');
+          return;
+        }
+        const raw = state.freehandPoints.map(p => ({ x: p.sx, y: p.sy }));
+        const resampled = resamplePolyline(raw, 256);
+        loadPoints(normalizePoints(resampled), 'Freehand Sketch');
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const pt = getCanvasPointer(e);
+        state.pointerX = pt.sx;
+        state.pointerY = pt.sy;
+        state.pointerActive = true;
+        if (state.mode === 'draw') {
+          state.isDrawingFreehand = true;
+          state.freehandPoints = [pt];
+          state.fourier = [];
+          clearInkLayer();
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pt = getCanvasPointer(e);
+        state.pointerX = pt.sx;
+        state.pointerY = pt.sy;
+        state.pointerActive = true;
+        if (state.isDrawingFreehand) {
+          const last = state.freehandPoints[state.freehandPoints.length - 1];
+          if (!last || Math.hypot(pt.sx - last.sx, pt.sy - last.sy) >= 3) {
+            state.freehandPoints.push(pt);
+          }
+        }
+      });
+
+      canvas.addEventListener('pointerup', finishFreehand);
+      canvas.addEventListener('pointerleave', () => {
+        state.pointerActive = false;
+        finishFreehand();
+      });
+
+      // ============================================================
+      // 11. Export PNG & WebM Video Recording
+      // ============================================================
+      btnSnapshot.addEventListener('click', () => {
+        try {
+          const exp = document.createElement('canvas');
+          exp.width = canvas.width;
+          exp.height = canvas.height;
+          const ectx = exp.getContext('2d');
+          ectx.drawImage(canvas, 0, 0);
+          const caption = dedicationInput.value.trim();
+          if (caption) {
+            const theme = THEMES[state.theme] || THEMES.rosegold;
+            const fontSize = Math.round(exp.height * 0.032);
+            ectx.font = `italic 500 ${fontSize}px "Playfair Display", Georgia, serif`;
+            ectx.fillStyle = theme.text;
+            ectx.textAlign = 'center';
+            ectx.fillText(caption, exp.width / 2, exp.height - fontSize * 0.9);
+          }
+          const link = document.createElement('a');
+          link.download = `fourier_portrait_${Date.now()}.png`;
+          link.href = exp.toDataURL('image/png');
+          link.click();
+          showToast('Saved high-resolution PNG snapshot');
+        } catch (err) {
+          showToast('Could not export PNG snapshot');
+        }
+      });
+
+      btnRecord.addEventListener('click', () => {
+        if (state.isRecording) {
+          if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+            state.mediaRecorder.stop();
+          }
+          return;
+        }
+        if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+          showToast('Video recording is not supported in this browser');
+          return;
+        }
+        try {
+          const stream = canvas.captureStream(30);
+          const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+            ? 'video/webm;codecs=vp9'
+            : 'video/webm';
+          const recorder = new MediaRecorder(stream, { mimeType });
+          state.recordedChunks = [];
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) state.recordedChunks.push(ev.data);
+          };
+          recorder.onstop = () => {
+            state.isRecording = false;
+            recordLabel.textContent = 'Record';
+            btnRecord.classList.remove('bg-rose-600', 'border-rose-400', 'text-white');
+            const blob = new Blob(state.recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `fourier_animation_${Date.now()}.webm`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            showToast('Saved WebM animation clip');
+          };
+          recorder.start();
+          state.mediaRecorder = recorder;
+          state.isRecording = true;
+          recordLabel.textContent = 'Stop';
+          btnRecord.classList.add('bg-rose-600', 'border-rose-400', 'text-white');
+          showToast('Recording canvas animation — click Stop to download');
+        } catch (err) {
+          showToast('Could not start video recording');
+        }
+      });
+
+      // ============================================================
+      // 12. Wire All Controls & Keyboard Shortcuts
+      // ============================================================
+      btnUploadTop.addEventListener('click', () => photoInput.click());
+      dropZone.addEventListener('click', () => photoInput.click());
+      photoInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handlePhotoFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach(evName => {
+        dropZone.addEventListener(evName, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('drop-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evName => {
+        dropZone.addEventListener(evName, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('drop-active');
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handlePhotoFile(file);
+      });
+
+      // Allow dropping an image directly onto the canvas stage too
+      const stageWrapper = document.getElementById('stageWrapper');
+      stageWrapper.addEventListener('dragover', (e) => e.preventDefault());
+      stageWrapper.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) handlePhotoFile(file);
+      });
+
+      // Clipboard paste (Ctrl+V / Cmd+V) support for any image!
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type.startsWith('image/')) {
+            const file = items[i].getAsFile();
+            if (file) handlePhotoFile(file);
+            break;
+          }
+        }
+      });
+
+      btnClearPhoto.addEventListener('click', () => {
+        state.originalImage = null;
+        state.uploadedImage = null;
+        btnOpenEditor.classList.add('hidden');
+        btnClearPhoto.classList.add('hidden');
+        state.uploadedFileName = '';
+        state.sourceCanvas = null;
+        state.sketchCanvas = null;
+        state.sourcePixels = null;
+        dropEmptyState.classList.remove('hidden');
+        dropLoadedState.classList.add('hidden');
+        setPreset('butterfly');
+        showToast('Image removed — returned to mathematical curves');
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => setPreset(btn.dataset.preset));
+      });
+
+      function logSliderToVal(pos, minV, maxV) {
+        if (pos <= 0) return minV;
+        if (pos >= 1000) return maxV;
+        const a = Math.log(minV);
+        const b = Math.log(maxV);
+        return Math.round(Math.exp(a + (pos / 1000) * (b - a)));
+      }
+
+      function valToLogSlider(val, minV, maxV) {
+        if (val <= minV) return 0;
+        if (val >= maxV) return 1000;
+        const a = Math.log(minV);
+        const b = Math.log(maxV);
+        return Math.max(0, Math.min(1000, Math.round(((Math.log(val) - a) / (b - a)) * 1000)));
+      }
+
+      const MAX_STUDIO_VAL = 90000000;
+
+      function syncContourUI() {
+        thresholdVal.textContent = state.edgeSensitivity.toLocaleString();
+        inputEdgeSens.value = state.edgeSensitivity;
+        thresholdSlider.value = valToLogSlider(state.edgeSensitivity, 10, MAX_STUDIO_VAL);
+
+        detailVal.textContent = `${state.contourResolution.toLocaleString()} pts`;
+        inputContourRes.value = state.contourResolution;
+        detailSlider.value = valToLogSlider(state.contourResolution, 64, MAX_STUDIO_VAL);
+      }
+
+      let retuneTimer = null;
+      thresholdSlider.addEventListener('input', () => {
+        state.edgeSensitivity = logSliderToVal(Number(thresholdSlider.value), 10, MAX_STUDIO_VAL);
+        thresholdVal.textContent = state.edgeSensitivity.toLocaleString();
+        inputEdgeSens.value = state.edgeSensitivity;
+        clearTimeout(retuneTimer);
+        retuneTimer = setTimeout(processUploadedPhoto, 160);
+      });
+
+      detailSlider.addEventListener('input', () => {
+        state.contourResolution = logSliderToVal(Number(detailSlider.value), 64, MAX_STUDIO_VAL);
+        detailVal.textContent = `${state.contourResolution.toLocaleString()} pts`;
+        inputContourRes.value = state.contourResolution;
+        clearTimeout(retuneTimer);
+        retuneTimer = setTimeout(processUploadedPhoto, 160);
+      });
+
+      function applyContourInputs() {
+        let eVal = Math.round(Number(inputEdgeSens.value));
+        let cVal = Math.round(Number(inputContourRes.value));
+        if (!Number.isFinite(eVal) || eVal < 1) eVal = 1;
+        if (eVal > MAX_STUDIO_VAL) eVal = MAX_STUDIO_VAL;
+        if (!Number.isFinite(cVal) || cVal < 64) cVal = 64;
+        if (cVal > MAX_STUDIO_VAL) cVal = MAX_STUDIO_VAL;
+        state.edgeSensitivity = eVal;
+        state.contourResolution = cVal;
+        syncContourUI();
+        if (state.uploadedImage) {
+          processUploadedPhoto();
+        } else {
+          applyCustomNK(cVal, Math.min(state.customK, cVal));
+        }
+      }
+
+      btnApplyContour.addEventListener('click', applyContourInputs);
+
+      btnMaxContour90M.addEventListener('click', () => {
+        state.edgeSensitivity = MAX_STUDIO_VAL;
+        state.contourResolution = MAX_STUDIO_VAL;
+        syncContourUI();
+        if (state.uploadedImage) {
+          processUploadedPhoto();
+        } else {
+          applyCustomNK(MAX_STUDIO_VAL, MAX_STUDIO_VAL);
+        }
+      });
+
+      [inputEdgeSens, inputContourRes].forEach(inp => {
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            applyContourInputs();
+          }
+        });
+      });
+
+      syncContourUI();
+
+      document.querySelectorAll('.focus-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.focusMode = btn.dataset.focus;
+          document.querySelectorAll('.focus-btn').forEach(b => {
+            const active = b.dataset.focus === state.focusMode;
+            b.className = active
+              ? 'focus-btn py-1.5 px-1.5 rounded-lg text-[10px] font-medium border border-rose-400 bg-rose-500/20 text-rose-100 cursor-pointer'
+              : 'focus-btn py-1.5 px-1.5 rounded-lg text-[10px] font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer';
+          });
+          if (state.mode === 'photo') processUploadedPhoto();
+        });
+      });
+
+      document.querySelectorAll('.mask-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.maskMode = btn.dataset.mask;
+          document.querySelectorAll('.mask-btn').forEach(b => {
+            const active = b.dataset.mask === state.maskMode;
+            b.className = active
+              ? 'mask-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-rose-400 bg-rose-500/20 text-rose-100 cursor-pointer'
+              : 'mask-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer';
+          });
+          if (state.mode === 'photo') processUploadedPhoto();
+        });
+      });
+
+      function setAnimMode(nextMode) {
+        state.animMode = nextMode;
+        document.querySelectorAll('.anim-mode-btn').forEach(b => {
+          const active = b.dataset.animMode === nextMode;
+          b.className = active
+            ? 'anim-mode-btn py-2 px-2.5 rounded-xl text-xs font-medium border border-rose-400 bg-rose-500/20 text-rose-100 transition cursor-pointer flex items-center justify-center gap-1.5'
+            : 'anim-mode-btn py-2 px-2.5 rounded-xl text-xs font-medium border border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5';
+        });
+        const isDotted = nextMode === 'dotted';
+        dottedControls.classList.toggle('hidden', !isDotted);
+        dottedHintText.classList.toggle('hidden', !isDotted);
+        harmonicsWrap.classList.toggle('hidden', isDotted);
+        fourierToggles.classList.toggle('hidden', isDotted);
+
+        state.completed = false;
+        state.playing = true;
+        statusDot.classList.add('animate-pulse');
+        updatePlayButton();
+        if (isDotted) {
+          state.dottedProgress = 0;
+          clearDottedLayer();
+        } else {
+          state.time = 0;
+          clearInkLayer();
+        }
+        updateHarmonicLabels();
+      }
+
+      document.querySelectorAll('.anim-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.dataset.animMode;
+          if (state.animMode === nextMode) return;
+          setAnimMode(nextMode);
+        });
+      });
+
+      function formatDurationLabel(sec) {
+        if (sec < 60) return `${sec}s`;
+        const m = Math.floor(sec / 60);
+        const rem = sec % 60;
+        return rem === 0 ? `${m}m` : `${m}m ${rem}s`;
+      }
+
+      function setDurationSeconds(val) {
+        let sec = Math.round(Number(val));
+        if (!Number.isFinite(sec) || sec < 5) sec = 5;
+        if (sec > 180) sec = 180;
+        state.durationSec = sec;
+        durationSlider.value = sec;
+        inputDuration.value = sec;
+        durationCounter.textContent = formatDurationLabel(sec);
+        document.querySelectorAll('.dur-btn').forEach(b => {
+          const active = Number(b.dataset.duration) === sec;
+          b.className = active
+            ? 'dur-btn py-1.5 px-2 rounded-lg text-[11px] font-mono-math font-medium border border-rose-400 bg-rose-500/20 text-rose-100 cursor-pointer'
+            : 'dur-btn py-1.5 px-2 rounded-lg text-[11px] font-mono-math font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer';
+        });
+      }
+
+      durationSlider.addEventListener('input', () => setDurationSeconds(durationSlider.value));
+      inputDuration.addEventListener('change', () => setDurationSeconds(inputDuration.value));
+      inputDuration.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          setDurationSeconds(inputDuration.value);
+        }
+      });
+
+      document.querySelectorAll('.dur-btn').forEach(btn => {
+        btn.addEventListener('click', () => setDurationSeconds(btn.dataset.duration));
+      });
+
+      document.querySelectorAll('.finish-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.finishMode = btn.dataset.finish;
+          document.querySelectorAll('.finish-btn').forEach(b => {
+            const active = b.dataset.finish === state.finishMode;
+            b.className = active
+              ? 'finish-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-rose-400 bg-rose-500/20 text-rose-200 cursor-pointer'
+              : 'finish-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-800/60 text-slate-300 cursor-pointer';
+          });
+          overlaySliderWrap.classList.toggle('hidden', state.finishMode === 'lines');
+        });
+      });
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => setTheme(btn.dataset.theme));
+      });
+
+      btnPlayPause.addEventListener('click', () => {
+        if (state.completed) {
+          state.completed = false;
+          state.playing = true;
+          statusDot.classList.add('animate-pulse');
+          if (state.animMode === 'dotted') {
+            state.dottedProgress = 0;
+            clearDottedLayer();
+          } else {
+            state.time = 0;
+            clearInkLayer();
+          }
+        } else {
+          state.playing = !state.playing;
+        }
+        updatePlayButton();
+      });
+
+      btnRestart.addEventListener('click', () => {
+        state.completed = false;
+        state.playing = true;
+        statusDot.classList.add('animate-pulse');
+        if (state.animMode === 'dotted') {
+          state.dottedProgress = 0;
+          clearDottedLayer();
+        } else {
+          state.time = 0;
+          clearInkLayer();
+        }
+        timelineSlider.value = 0;
+        updatePlayButton();
+      });
+
+      btnZoomFollow.addEventListener('click', () => {
+        state.followTip = !state.followTip;
+        btnZoomFollow.classList.toggle('bg-rose-500/30', state.followTip);
+        btnZoomFollow.classList.toggle('border-rose-400', state.followTip);
+        showToast(state.followTip ? 'Camera following drawing tip' : 'Full-frame view restored');
+      });
+
+      btnResetView.addEventListener('click', () => {
+        state.followTip = false;
+        btnZoomFollow.classList.remove('bg-rose-500/30', 'border-rose-400');
+        showToast('View reset to full frame');
+      });
+
+      timelineSlider.addEventListener('input', () => {
+        const frac = Number(timelineSlider.value) / 1000;
+        state.completed = false;
+        if (state.animMode === 'dotted') {
+          state.dottedProgress = frac;
+          if (state.mode === 'photo' && state.dottedTotalPixels > 0) {
+            const targetPx = Math.round(Math.pow(frac, 0.85) * state.dottedTotalPixels);
+            if (targetPx < state.dottedDepositedCount) clearDottedLayer();
+            depositPixelExactDots(targetPx);
+            dottedPixelCounter.textContent = `${state.dottedDepositedCount.toLocaleString()} / ${state.dottedTotalPixels.toLocaleString()}`;
+          }
+          phaseLabel.textContent = `${Math.round(frac * 100)}%`;
+        } else {
+          state.time = frac * Math.PI * 2;
+          rebuildPathUpTo(state.time);
+        }
+      });
+
+      speedSlider.addEventListener('input', () => {
+        state.speed = Number(speedSlider.value);
+        speedValue.textContent = `${state.speed.toFixed(2)}×`;
+      });
+
+      function applyCustomNK(rawN, rawK) {
+        const MAX_NK = 90000000;
+        let nextN = Math.round(Number(rawN));
+        let nextK = Math.round(Number(rawK));
+        if (!Number.isFinite(nextN) || nextN < 32) nextN = 32;
+        if (nextN > MAX_NK) nextN = MAX_NK;
+        if (!Number.isFinite(nextK) || nextK < 3) nextK = 3;
+        if (nextK > nextN) nextK = nextN;
+
+        state.customN = nextN;
+        state.customK = nextK;
+        state.contourResolution = nextN;
+        state.harmonics = nextK;
+        state.userSetCustomNK = true;
+        syncContourUI();
+
+        updateHarmonicLabels();
+        rebuildReconstructedCurve();
+        updateFormulaDisplay();
+        state.completed = false;
+        state.playing = true;
+        state.time = 0;
+        clearInkLayer();
+        drawnPointsCounter.textContent = `0 / ${nextN.toLocaleString()}`;
+        timelineSlider.value = 0;
+        statusDot.classList.add('animate-pulse');
+        updatePlayButton();
+        showToast(`Applied N = ${nextN.toLocaleString()} · K = ${nextK.toLocaleString()}`);
+      }
+
+      btnApplyNK.addEventListener('click', () => {
+        applyCustomNK(inputN.value, inputK.value);
+      });
+
+      [inputN, inputK].forEach(inp => {
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            applyCustomNK(inputN.value, inputK.value);
+          }
+        });
+      });
+
+      document.querySelectorAll('.nk-quick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.dataset.nk);
+          applyCustomNK(val, val);
+        });
+      });
+
+      let harmonicTimer = null;
+      harmonicsSlider.addEventListener('input', () => {
+        const maxK = Math.max(32, state.customN);
+        const k = sliderPosToK(Number(harmonicsSlider.value), maxK);
+        state.customK = k;
+        state.harmonics = k;
+        state.userSetCustomNK = true;
+        harmonicsVal.textContent = `${k.toLocaleString()} / ${maxK.toLocaleString()}`;
+        inputK.value = k;
+        if (state.animMode !== 'dotted' || state.mode !== 'photo') {
+          harmonicBadge.textContent = `N = ${maxK.toLocaleString()} · K = ${k.toLocaleString()}`;
+        }
+        clearTimeout(harmonicTimer);
+        harmonicTimer = setTimeout(() => {
+          rebuildReconstructedCurve();
+          rebuildPathUpTo(state.time);
+          updateFormulaDisplay();
+        }, 45);
+      });
+
+      chkEpicycles.addEventListener('change', () => { state.showEpicycles = chkEpicycles.checked; });
+      chkVectors.addEventListener('change', () => { state.showVectors = chkVectors.checked; });
+      chkGlow.addEventListener('change', () => {
+        state.showGlow = chkGlow.checked;
+        if (state.animMode === 'fourier') rebuildPathUpTo(state.time);
+      });
+      chkCleanJumps.addEventListener('change', () => {
+        state.cleanJumps = chkCleanJumps.checked;
+        if (state.animMode === 'fourier') rebuildPathUpTo(state.time);
+      });
+      chkTrueColor.addEventListener('change', () => {
+        state.trueColor = chkTrueColor.checked;
+        if (state.animMode === 'fourier') rebuildPathUpTo(state.time);
+      });
+      chkLoop.addEventListener('change', () => { state.autoLoop = chkLoop.checked; });
+      chkVectorTrails.addEventListener('change', () => { state.vectorTrails = chkVectorTrails.checked; });
+      chkLivingBreathe.addEventListener('change', () => { state.livingBreathe = chkLivingBreathe.checked; });
+
+      ghostSlider.addEventListener('input', () => {
+        const pct = Number(ghostSlider.value);
+        state.ghostOpacity = pct / 100;
+        ghostVal.textContent = `${pct}%`;
+      });
+
+      dedicationInput.addEventListener('input', () => {
+        const val = dedicationInput.value.trim();
+        dedicationDisplay.textContent = val;
+        document.getElementById('dedicationOverlay').classList.toggle('hidden', !val);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          btnPlayPause.click();
+        } else if (e.key === 'r' || e.key === 'R') {
+          btnRestart.click();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // ============================================================
+      // 12B. Integrated Image Crop & Filter Studio
+      // ============================================================
+      const editorModal = document.getElementById('editorModal');
+      const editorStage = document.getElementById('editorStage');
+      const editorCanvas = document.getElementById('editorCanvas');
+      const edCtx = editorCanvas.getContext('2d');
+      const editorCropDims = document.getElementById('editorCropDims');
+      const btnEditorClose = document.getElementById('btnEditorClose');
+      const btnEditorCancel = document.getElementById('btnEditorCancel');
+      const btnEditorApply = document.getElementById('btnEditorApply');
+      const btnEdRotateL = document.getElementById('btnEdRotateL');
+      const btnEdRotateR = document.getElementById('btnEdRotateR');
+      const btnEdFlipH = document.getElementById('btnEdFlipH');
+      const btnEdFlipV = document.getElementById('btnEdFlipV');
+      const btnEdReset = document.getElementById('btnEdReset');
+      const edRadiusWrap = document.getElementById('edRadiusWrap');
+      const edRadiusSlider = document.getElementById('edRadiusSlider');
+      const edRadiusVal = document.getElementById('edRadiusVal');
+      const edBrightSlider = document.getElementById('edBrightSlider');
+      const edBrightVal = document.getElementById('edBrightVal');
+      const edContrastSlider = document.getElementById('edContrastSlider');
+      const edContrastVal = document.getElementById('edContrastVal');
+      const edSatSlider = document.getElementById('edSatSlider');
+      const edSatVal = document.getElementById('edSatVal');
+      const edSepiaSlider = document.getElementById('edSepiaSlider');
+      const edSepiaVal = document.getElementById('edSepiaVal');
+
+      const RATIO_MAP = {
+        free: null,
+        '1:1': 1,
+        '3:4': 3 / 4,
+        '4:3': 4 / 3,
+        '16:9': 16 / 9,
+        '9:16': 9 / 16,
+        '2:3': 2 / 3,
+        '3:2': 3 / 2,
+        '18:9': 2,
+        '9:18': 0.5
+      };
+
+      const FILTER_PRESETS = {
+        none:     { bright: 100, contrast: 100, sat: 100, sepia: 0,   hue: 0 },
+        graphite: { bright: 106, contrast: 132, sat: 0,   sepia: 8,   hue: 0 },
+        bw:       { bright: 102, contrast: 150, sat: 0,   sepia: 0,   hue: 0 },
+        warm:     { bright: 104, contrast: 108, sat: 118, sepia: 24,  hue: -4 },
+        cool:     { bright: 102, contrast: 108, sat: 92,  sepia: 0,   hue: 14 },
+        vintage:  { bright: 98,  contrast: 112, sat: 72,  sepia: 48,  hue: -6 },
+        vivid:    { bright: 104, contrast: 122, sat: 148, sepia: 0,   hue: 0 },
+        noir:     { bright: 92,  contrast: 168, sat: 0,   sepia: 5,   hue: 0 }
+      };
+
+      const ed = {
+        img: null,
+        isInitialUpload: false,
+        rotDeg: 0,
+        flipH: false,
+        flipV: false,
+        ratioKey: 'free',
+        shape: 'rect',
+        radiusPct: 18,
+        filterPreset: 'none',
+        bright: 100,
+        contrast: 100,
+        sat: 100,
+        sepia: 0,
+        hue: 0,
+        // Transformed image canvas & layout box on editorCanvas
+        workCanvas: null,
+        imgRect: { x: 0, y: 0, w: 1, h: 1 },
+        // Crop rectangle in normalized [0..1] coords of workCanvas
+        crop: { x: 0.05, y: 0.05, w: 0.90, h: 0.90 },
+        dragMode: null, // 'move' | 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w'
+        dragStart: null,
+        cropStart: null
+      };
+
+      function getEditorFilterString() {
+        return `brightness(${ed.bright}%) contrast(${ed.contrast}%) saturate(${ed.sat}%) sepia(${ed.sepia}%) hue-rotate(${ed.hue}deg)`;
+      }
+
+      function rebuildEditorWorkCanvas() {
+        if (!ed.img) return;
+        const swap = (Math.abs(ed.rotDeg) % 180) === 90;
+        const w = swap ? ed.img.height : ed.img.width;
+        const h = swap ? ed.img.width : ed.img.height;
+        const wc = document.createElement('canvas');
+        wc.width = w;
+        wc.height = h;
+        const wctx = wc.getContext('2d');
+        wctx.translate(w / 2, h / 2);
+        wctx.rotate((ed.rotDeg * Math.PI) / 180);
+        wctx.scale(ed.flipH ? -1 : 1, ed.flipV ? -1 : 1);
+        wctx.drawImage(ed.img, -ed.img.width / 2, -ed.img.height / 2);
+        ed.workCanvas = wc;
+      }
+
+      function traceCropShapePath(targetCtx, x, y, w, h, shape, radiusPct) {
+        targetCtx.beginPath();
+        if (shape === 'rect') {
+          targetCtx.rect(x, y, w, h);
+        } else if (shape === 'rounded') {
+          const r = Math.min(w, h) * (radiusPct / 100);
+          targetCtx.moveTo(x + r, y);
+          targetCtx.arcTo(x + w, y, x + w, y + h, r);
+          targetCtx.arcTo(x + w, y + h, x, y + h, r);
+          targetCtx.arcTo(x, y + h, x, y, r);
+          targetCtx.arcTo(x, y, x + w, y, r);
+          targetCtx.closePath();
+        } else if (shape === 'oval') {
+          targetCtx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+        } else if (shape === 'heart') {
+          const cx = x + w / 2;
+          const topY = y + h * 0.28;
+          targetCtx.moveTo(cx, y + h * 0.96);
+          targetCtx.bezierCurveTo(x + w * 0.02, y + h * 0.66, x + w * 0.02, y + h * 0.08, x + w * 0.28, y + h * 0.06);
+          targetCtx.bezierCurveTo(x + w * 0.43, y + h * 0.04, cx, y + h * 0.16, cx, topY);
+          targetCtx.bezierCurveTo(cx, y + h * 0.16, x + w * 0.57, y + h * 0.04, x + w * 0.72, y + h * 0.06);
+          targetCtx.bezierCurveTo(x + w * 0.98, y + h * 0.08, x + w * 0.98, y + h * 0.66, cx, y + h * 0.96);
+          targetCtx.closePath();
+        } else if (shape === 'arch') {
+          const r = w / 2;
+          if (h > r) {
+            targetCtx.moveTo(x, y + h);
+            targetCtx.lineTo(x, y + r);
+            targetCtx.arc(x + r, y + r, r, Math.PI, 0, false);
+            targetCtx.lineTo(x + w, y + h);
+            targetCtx.closePath();
+          } else {
+            targetCtx.ellipse(x + w / 2, y + h, w / 2, h, 0, Math.PI, 0, false);
+            targetCtx.closePath();
+          }
+        } else if (shape === 'hexagon') {
+          const cx = x + w / 2, cy = y + h / 2, rx = w / 2, ry = h / 2;
+          for (let i = 0; i < 6; i++) {
+            const ang = (Math.PI / 3) * i - Math.PI / 2;
+            const px = cx + rx * Math.cos(ang);
+            const py = cy + ry * Math.sin(ang);
+            if (i === 0) targetCtx.moveTo(px, py);
+            else targetCtx.lineTo(px, py);
+          }
+          targetCtx.closePath();
+        } else if (shape === 'diamond') {
+          targetCtx.moveTo(x + w / 2, y);
+          targetCtx.lineTo(x + w, y + h / 2);
+          targetCtx.lineTo(x + w / 2, y + h);
+          targetCtx.lineTo(x, y + h / 2);
+          targetCtx.closePath();
+        } else if (shape === 'star') {
+          const cx = x + w / 2, cy = y + h / 2, rx = w / 2, ry = h / 2;
+          for (let i = 0; i < 10; i++) {
+            const ang = (Math.PI / 5) * i - Math.PI / 2;
+            const mult = i % 2 === 0 ? 1 : 0.44;
+            const px = cx + rx * mult * Math.cos(ang);
+            const py = cy + ry * mult * Math.sin(ang);
+            if (i === 0) targetCtx.moveTo(px, py);
+            else targetCtx.lineTo(px, py);
+          }
+          targetCtx.closePath();
+        }
+      }
+
+      function enforceCropAspectRatio() {
+        if (!ed.workCanvas) return;
+        const targetRatio = RATIO_MAP[ed.ratioKey];
+        if (!targetRatio) return;
+        const imgW = ed.workCanvas.width;
+        const imgH = ed.workCanvas.height;
+        const cx = ed.crop.x + ed.crop.w / 2;
+        const cy = ed.crop.y + ed.crop.h / 2;
+
+        let pxW = ed.crop.w * imgW;
+        let pxH = pxW / targetRatio;
+        if (pxH > imgH * 0.94) {
+          pxH = imgH * 0.94;
+          pxW = pxH * targetRatio;
+        }
+        if (pxW > imgW * 0.94) {
+          pxW = imgW * 0.94;
+          pxH = pxW / targetRatio;
+        }
+        const nw = Math.min(1, pxW / imgW);
+        const nh = Math.min(1, pxH / imgH);
+        ed.crop.w = nw;
+        ed.crop.h = nh;
+        ed.crop.x = Math.max(0, Math.min(1 - nw, cx - nw / 2));
+        ed.crop.y = Math.max(0, Math.min(1 - nh, cy - nh / 2));
+      }
+
+      function renderEditorCanvas() {
+        if (!ed.workCanvas || editorModal.classList.contains('hidden')) return;
+        const rect = editorStage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cw = Math.max(260, rect.width);
+        const ch = Math.max(220, rect.height);
+        editorCanvas.width = Math.round(cw * dpr);
+        editorCanvas.height = Math.round(ch * dpr);
+        edCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Background
+        edCtx.fillStyle = '#070910';
+        edCtx.fillRect(0, 0, cw, ch);
+
+        const pad = 18;
+        const scale = Math.min((cw - pad * 2) / ed.workCanvas.width, (ch - pad * 2) / ed.workCanvas.height);
+        const drawW = ed.workCanvas.width * scale;
+        const drawH = ed.workCanvas.height * scale;
+        const ix = (cw - drawW) / 2;
+        const iy = (ch - drawH) / 2;
+        ed.imgRect = { x: ix, y: iy, w: drawW, h: drawH };
+
+        // Draw dimmed full image with active filters
+        edCtx.save();
+        edCtx.filter = getEditorFilterString();
+        edCtx.globalAlpha = 0.34;
+        edCtx.drawImage(ed.workCanvas, ix, iy, drawW, drawH);
+        edCtx.restore();
+
+        // Crop box in canvas pixels
+        const cx = ix + ed.crop.x * drawW;
+        const cy = iy + ed.crop.y * drawH;
+        const crW = ed.crop.w * drawW;
+        const crH = ed.crop.h * drawH;
+
+        // Draw crisp full-brightness filtered image inside the selected crop shape
+        edCtx.save();
+        traceCropShapePath(edCtx, cx, cy, crW, crH, ed.shape, ed.radiusPct);
+        edCtx.clip();
+        edCtx.filter = getEditorFilterString();
+        edCtx.drawImage(ed.workCanvas, ix, iy, drawW, drawH);
+        edCtx.restore();
+
+        // Rule-of-thirds guides inside crop box
+        edCtx.save();
+        edCtx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        edCtx.lineWidth = 1;
+        edCtx.beginPath();
+        edCtx.moveTo(cx + crW / 3, cy); edCtx.lineTo(cx + crW / 3, cy + crH);
+        edCtx.moveTo(cx + (2 * crW) / 3, cy); edCtx.lineTo(cx + (2 * crW) / 3, cy + crH);
+        edCtx.moveTo(cx, cy + crH / 3); edCtx.lineTo(cx + crW, cy + crH / 3);
+        edCtx.moveTo(cx, cy + (2 * crH) / 3); edCtx.lineTo(cx + crW, cy + (2 * crH) / 3);
+        edCtx.stroke();
+
+        // Outer bounding dashed frame + crisp custom shape outline
+        if (ed.shape !== 'rect') {
+          edCtx.setLineDash([4, 4]);
+          edCtx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+          edCtx.strokeRect(cx, cy, crW, crH);
+          edCtx.setLineDash([]);
+        }
+        traceCropShapePath(edCtx, cx, cy, crW, crH, ed.shape, ed.radiusPct);
+        edCtx.strokeStyle = '#fb7185';
+        edCtx.lineWidth = 2;
+        edCtx.stroke();
+
+        // 8 resize handles (4 corners + 4 edge midpoints)
+        const handles = [
+          [cx, cy], [cx + crW / 2, cy], [cx + crW, cy],
+          [cx + crW, cy + crH / 2], [cx + crW, cy + crH],
+          [cx + crW / 2, cy + crH], [cx, cy + crH], [cx, cy + crH / 2]
+        ];
+        handles.forEach(([hx, hy]) => {
+          edCtx.fillStyle = '#fff1f2';
+          edCtx.strokeStyle = '#f43f5e';
+          edCtx.lineWidth = 2;
+          edCtx.beginPath();
+          edCtx.arc(hx, hy, 5.5, 0, Math.PI * 2);
+          edCtx.fill();
+          edCtx.stroke();
+        });
+        edCtx.restore();
+
+        const outW = Math.max(1, Math.round(ed.crop.w * ed.workCanvas.width));
+        const outH = Math.max(1, Math.round(ed.crop.h * ed.workCanvas.height));
+        editorCropDims.textContent = `${outW} × ${outH} px`;
+      }
+
+      function syncEditorControlsUI() {
+        document.querySelectorAll('.ratio-btn').forEach(b => {
+          const active = b.dataset.ratio === ed.ratioKey;
+          b.className = active
+            ? 'ratio-btn py-1.5 px-1 rounded-lg text-[11px] font-mono-math border border-rose-400 bg-rose-500/20 text-rose-100 cursor-pointer'
+            : 'ratio-btn py-1.5 px-1 rounded-lg text-[11px] font-mono-math border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer';
+        });
+        document.querySelectorAll('.shape-btn').forEach(b => {
+          const active = b.dataset.shape === ed.shape;
+          b.className = active
+            ? 'shape-btn py-1.5 px-1.5 rounded-lg text-[11px] border border-rose-400 bg-rose-500/20 text-rose-100 cursor-pointer'
+            : 'shape-btn py-1.5 px-1.5 rounded-lg text-[11px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer';
+        });
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          const active = b.dataset.filter === ed.filterPreset;
+          b.className = active
+            ? 'filter-btn py-1.5 px-1 rounded-lg text-[10px] border border-rose-400 bg-rose-500/20 text-rose-100 cursor-pointer'
+            : 'filter-btn py-1.5 px-1 rounded-lg text-[10px] border border-slate-700 bg-slate-800/70 text-slate-300 cursor-pointer';
+        });
+        edRadiusWrap.classList.toggle('hidden', ed.shape !== 'rounded');
+        edRadiusSlider.value = ed.radiusPct;
+        edRadiusVal.textContent = `${ed.radiusPct}%`;
+        edBrightSlider.value = ed.bright;
+        edBrightVal.textContent = `${ed.bright}%`;
+        edContrastSlider.value = ed.contrast;
+        edContrastVal.textContent = `${ed.contrast}%`;
+        edSatSlider.value = ed.sat;
+        edSatVal.textContent = `${ed.sat}%`;
+        edSepiaSlider.value = ed.sepia;
+        edSepiaVal.textContent = `${ed.sepia}%`;
+      }
+
+      function resetEditorState() {
+        ed.rotDeg = 0;
+        ed.flipH = false;
+        ed.flipV = false;
+        ed.ratioKey = 'free';
+        ed.shape = 'rect';
+        ed.radiusPct = 18;
+        ed.filterPreset = 'none';
+        ed.bright = 100;
+        ed.contrast = 100;
+        ed.sat = 100;
+        ed.sepia = 0;
+        ed.hue = 0;
+        ed.crop = { x: 0.04, y: 0.04, w: 0.92, h: 0.92 };
+        rebuildEditorWorkCanvas();
+        syncEditorControlsUI();
+        renderEditorCanvas();
+      }
+
+      function openImageEditor(img, isInitialUpload) {
+        ed.img = img;
+        ed.isInitialUpload = Boolean(isInitialUpload);
+        if (isInitialUpload) {
+          resetEditorState();
+        } else {
+          rebuildEditorWorkCanvas();
+          syncEditorControlsUI();
+        }
+        editorModal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+        requestAnimationFrame(renderEditorCanvas);
+      }
+
+      function closeImageEditor(skipToOriginal) {
+        editorModal.classList.add('hidden');
+        if (skipToOriginal && ed.isInitialUpload && state.originalImage) {
+          state.uploadedImage = state.originalImage;
+          buildSourceAndSketchBuffers(state.originalImage);
+          setTheme('ink');
+          processUploadedPhoto();
+        }
+      }
+
+      function applyEditorChanges() {
+        if (!ed.workCanvas) return;
+        const sx = Math.round(ed.crop.x * ed.workCanvas.width);
+        const sy = Math.round(ed.crop.y * ed.workCanvas.height);
+        const sw = Math.max(32, Math.round(ed.crop.w * ed.workCanvas.width));
+        const sh = Math.max(32, Math.round(ed.crop.h * ed.workCanvas.height));
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = sw;
+        outCanvas.height = sh;
+        const octx = outCanvas.getContext('2d');
+        octx.save();
+        traceCropShapePath(octx, 0, 0, sw, sh, ed.shape, ed.radiusPct);
+        octx.clip();
+        octx.filter = getEditorFilterString();
+        octx.drawImage(ed.workCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+        octx.restore();
+
+        const dataUrl = outCanvas.toDataURL('image/png');
+        const croppedImg = new Image();
+        croppedImg.onload = () => {
+          state.uploadedImage = croppedImg;
+          photoThumb.src = dataUrl;
+          photoDimensions.textContent = `${sw} × ${sh} px`;
+          editorModal.classList.add('hidden');
+          buildSourceAndSketchBuffers(croppedImg);
+          setTheme('ink');
+          processUploadedPhoto();
+        };
+        croppedImg.src = dataUrl;
+      }
+
+      function getEditorPointer(evt) {
+        const rect = editorCanvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      function hitTestEditorHandles(px, py) {
+        const { x: ix, y: iy, w: iw, h: ih } = ed.imgRect;
+        const cx = ix + ed.crop.x * iw;
+        const cy = iy + ed.crop.y * ih;
+        const cw = ed.crop.w * iw;
+        const ch = ed.crop.h * ih;
+        const hitR = 14;
+        const pts = [
+          ['nw', cx, cy], ['ne', cx + cw, cy], ['sw', cx, cy + ch], ['se', cx + cw, cy + ch],
+          ['n', cx + cw / 2, cy], ['s', cx + cw / 2, cy + ch], ['w', cx, cy + ch / 2], ['e', cx + cw, cy + ch / 2]
+        ];
+        for (const [mode, hx, hy] of pts) {
+          if (Math.hypot(px - hx, py - hy) <= hitR) return mode;
+        }
+        if (px >= cx && px <= cx + cw && py >= cy && py <= cy + ch) return 'move';
+        return null;
+      }
+
+      editorCanvas.addEventListener('pointerdown', (e) => {
+        const pt = getEditorPointer(e);
+        const mode = hitTestEditorHandles(pt.x, pt.y);
+        if (!mode) return;
+        ed.dragMode = mode;
+        ed.dragStart = pt;
+        ed.cropStart = { ...ed.crop };
+        editorCanvas.setPointerCapture(e.pointerId);
+      });
+
+      editorCanvas.addEventListener('pointermove', (e) => {
+        const pt = getEditorPointer(e);
+        if (!ed.dragMode) {
+          const hit = hitTestEditorHandles(pt.x, pt.y);
+          const cursors = { move: 'move', nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
+          editorCanvas.style.cursor = hit ? cursors[hit] : 'default';
+          return;
+        }
+        const { w: iw, h: ih } = ed.imgRect;
+        const dx = (pt.x - ed.dragStart.x) / Math.max(1, iw);
+        const dy = (pt.y - ed.dragStart.y) / Math.max(1, ih);
+        const cs = ed.cropStart;
+        const minSize = 0.08;
+        const targetRatio = RATIO_MAP[ed.ratioKey];
+        const imgAspect = ed.workCanvas ? (ed.workCanvas.width / ed.workCanvas.height) : 1;
+
+        if (ed.dragMode === 'move') {
+          ed.crop.x = Math.max(0, Math.min(1 - cs.w, cs.x + dx));
+          ed.crop.y = Math.max(0, Math.min(1 - cs.h, cs.y + dy));
+        } else {
+          let x1 = cs.x, y1 = cs.y, x2 = cs.x + cs.w, y2 = cs.y + cs.h;
+          if (ed.dragMode.includes('w')) x1 = Math.max(0, Math.min(x2 - minSize, cs.x + dx));
+          if (ed.dragMode.includes('e')) x2 = Math.min(1, Math.max(x1 + minSize, cs.x + cs.w + dx));
+          if (ed.dragMode.includes('n')) y1 = Math.max(0, Math.min(y2 - minSize, cs.y + dy));
+          if (ed.dragMode.includes('s')) y2 = Math.min(1, Math.max(y1 + minSize, cs.y + cs.h + dy));
+
+          if (targetRatio) {
+            // Lock normalized width/height to targetRatio accounting for image natural aspect ratio
+            const normRatio = targetRatio / imgAspect;
+            let nw = x2 - x1;
+            let nh = y2 - y1;
+            if (ed.dragMode === 'n' || ed.dragMode === 's') {
+              nw = nh * normRatio;
+              const cx = (x1 + x2) / 2;
+              x1 = Math.max(0, cx - nw / 2);
+              x2 = Math.min(1, x1 + nw);
+              nw = x2 - x1;
+              nh = nw / normRatio;
+              if (ed.dragMode === 'n') y1 = Math.max(0, y2 - nh);
+              else y2 = Math.min(1, y1 + nh);
+            } else {
+              nh = nw / normRatio;
+              if (ed.dragMode.includes('n')) {
+                y1 = y2 - nh;
+                if (y1 < 0) { y1 = 0; nh = y2 - y1; nw = nh * normRatio; if (ed.dragMode.includes('w')) x1 = x2 - nw; else x2 = x1 + nw; }
+              } else {
+                y2 = y1 + nh;
+                if (y2 > 1) { y2 = 1; nh = y2 - y1; nw = nh * normRatio; if (ed.dragMode.includes('w')) x1 = x2 - nw; else x2 = x1 + nw; }
+              }
+            }
+          }
+          ed.crop = { x: Math.max(0, x1), y: Math.max(0, y1), w: Math.max(minSize, x2 - x1), h: Math.max(minSize, y2 - y1) };
+        }
+        renderEditorCanvas();
+      });
+
+      editorCanvas.addEventListener('pointerup', () => { ed.dragMode = null; });
+      editorCanvas.addEventListener('pointercancel', () => { ed.dragMode = null; });
+
+      btnOpenEditor.addEventListener('click', () => {
+        if (state.originalImage) openImageEditor(state.originalImage, false);
+      });
+      btnEditorClose.addEventListener('click', () => closeImageEditor(true));
+      btnEditorCancel.addEventListener('click', () => closeImageEditor(true));
+      btnEditorApply.addEventListener('click', applyEditorChanges);
+
+      btnEdRotateL.addEventListener('click', () => {
+        ed.rotDeg = (ed.rotDeg - 90 + 360) % 360;
+        rebuildEditorWorkCanvas();
+        enforceCropAspectRatio();
+        renderEditorCanvas();
+      });
+      btnEdRotateR.addEventListener('click', () => {
+        ed.rotDeg = (ed.rotDeg + 90) % 360;
+        rebuildEditorWorkCanvas();
+        enforceCropAspectRatio();
+        renderEditorCanvas();
+      });
+      btnEdFlipH.addEventListener('click', () => {
+        ed.flipH = !ed.flipH;
+        rebuildEditorWorkCanvas();
+        renderEditorCanvas();
+      });
+      btnEdFlipV.addEventListener('click', () => {
+        ed.flipV = !ed.flipV;
+        rebuildEditorWorkCanvas();
+        renderEditorCanvas();
+      });
+      btnEdReset.addEventListener('click', resetEditorState);
+
+      document.querySelectorAll('.ratio-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          ed.ratioKey = btn.dataset.ratio;
+          enforceCropAspectRatio();
+          syncEditorControlsUI();
+          renderEditorCanvas();
+        });
+      });
+
+      document.querySelectorAll('.shape-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          ed.shape = btn.dataset.shape;
+          syncEditorControlsUI();
+          renderEditorCanvas();
+        });
+      });
+
+      edRadiusSlider.addEventListener('input', () => {
+        ed.radiusPct = Number(edRadiusSlider.value);
+        edRadiusVal.textContent = `${ed.radiusPct}%`;
+        renderEditorCanvas();
+      });
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.filter;
+          const p = FILTER_PRESETS[key] || FILTER_PRESETS.none;
+          ed.filterPreset = key;
+          ed.bright = p.bright;
+          ed.contrast = p.contrast;
+          ed.sat = p.sat;
+          ed.sepia = p.sepia;
+          ed.hue = p.hue;
+          syncEditorControlsUI();
+          renderEditorCanvas();
+        });
+      });
+
+      edBrightSlider.addEventListener('input', () => {
+        ed.bright = Number(edBrightSlider.value);
+        edBrightVal.textContent = `${ed.bright}%`;
+        renderEditorCanvas();
+      });
+      edContrastSlider.addEventListener('input', () => {
+        ed.contrast = Number(edContrastSlider.value);
+        edContrastVal.textContent = `${ed.contrast}%`;
+        renderEditorCanvas();
+      });
+      edSatSlider.addEventListener('input', () => {
+        ed.sat = Number(edSatSlider.value);
+        edSatVal.textContent = `${ed.sat}%`;
+        renderEditorCanvas();
+      });
+      edSepiaSlider.addEventListener('input', () => {
+        ed.sepia = Number(edSepiaSlider.value);
+        edSepiaVal.textContent = `${ed.sepia}%`;
+        renderEditorCanvas();
+      });
+
+      window.addEventListener('resize', () => {
+        if (!editorModal.classList.contains('hidden')) renderEditorCanvas();
+      });
+
+      // ============================================================
+      // 13. Initialize Studio
+      // ============================================================
+      if (window.lucide) lucide.createIcons();
+      resizeCanvas();
+      setPreset('butterfly');
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
