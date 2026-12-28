@@ -438,13 +438,17 @@ At animation progress $`p \in [0, 1]`$, the studio deposits $`m(p) = \mathrm{rou
 
 ### 5.2 Damped Spring-Swirl Particle ODE & Cursor Repulsion
 
-Simultaneously, $`\approx 4{,}200`$ foreground hex-lattice vector particles (row spacing $`\approx \frac{\sqrt{3}}{2}\Delta`$, alternating half-step horizontal offset) converge from radial launch positions toward their target coordinates $`\mathbf{p}^{\ast} = (x^{\ast}, y^{\ast})`$ under a semi-implicit Euler–Cromer integrator. With per-particle local progress $`p_{\text{loc}} = \operatorname{clip}_{[0,1]}\!\left(\frac{p - d_i}{\max(0.15,\, 1 - d_i)}\right)`$, stiffness $`k_s = 5.5 + 9.5 p`$, tangential swirl $`\omega_{\text{sw}} = 2.4(1 - p_{\text{loc}})`$, and damping $`\gamma = 0.80`$, the per-frame displacement velocity $`\mathbf{v}_n`$ and position $`\mathbf{p}_n`$ update as:
+Simultaneously, $`\approx 4{,}200`$ foreground hex-lattice vector particles (row spacing $`\approx \frac{\sqrt{3}}{2}\Delta`$, alternating half-step horizontal offset) converge from radial launch positions toward their target coordinates $`\mathbf{p}^{\ast} = (x^{\ast}, y^{\ast})`$ under a semi-implicit Euler–Cromer integrator. With per-particle local progress $`p_{\text{loc}} = \mathrm{clip}_{[0,1]}\!\left(\frac{p - d_i}{\max(0.15,\, 1 - d_i)}\right)`$, stiffness $`k_s = 5.5 + 9.5 p`$, tangential swirl $`\omega_{\text{sw}} = 2.4(1 - p_{\text{loc}})`$, and damping $`\gamma = 0.80`$, the per-frame displacement velocity $`\mathbf{v}_n`$ and position $`\mathbf{p}_n`$ update as:
 
 $$
 \mathbf{v}_{n+1} = \gamma \Big(\mathbf{v}_n + \big[k_s (\mathbf{p}^{\ast} - \mathbf{p}_n) + \omega_{\text{sw}} \mathbf{J}(\mathbf{p}^{\ast} - \mathbf{p}_n)\big]\Delta t\Big) + \mathbf{f}_{\text{cursor}}, \qquad \mathbf{p}_{n+1} = \mathbf{p}_n + \mathbf{v}_{n+1},
 $$
 
-where $`\mathbf{J} = \begin{bmatrix} 0 & -1 \\ 1 & 0 \end{bmatrix}`$ is the $`90^\circ`$ rotation matrix and cursor repulsion adds the undamped impulse $`\mathbf{f}_{\text{cursor}} = 0.22(0.212 - d)\,\frac{\mathbf{p}_n - \mathbf{p}_{\text{ptr}}}{d}`$ whenever $`10^{-3} < d = \|\mathbf{p}_n - \mathbf{p}_{\text{ptr}}\|_2 < \sqrt{0.045} \approx 0.2121`$.
+where the $`90^\circ`$ rotation matrix $`\mathbf{J}`$ and undamped cursor repulsion impulse $`\mathbf{f}_{\text{cursor}}`$ (active for $`10^{-3} < d = \lVert \mathbf{p}_n - \mathbf{p}_{\text{ptr}} \rVert_2 < \sqrt{0.045} \approx 0.2121`$) are given by:
+
+$$
+\mathbf{J} = \begin{bmatrix} 0 & -1 \\ 1 & 0 \end{bmatrix}, \qquad \mathbf{f}_{\text{cursor}} = 0.22(0.212 - d)\,\frac{\mathbf{p}_n - \mathbf{p}_{\text{ptr}}}{d}.
+$$
 
 #### Worked Example 6 — Single 60 FPS Euler–Cromer Particle Step
 
@@ -477,7 +481,7 @@ A naive renderer that redraws all $`N`$ vertices every frame costs $`O(N)`$ per 
 1. Phase advances by $`t_{\text{next}} = \min\!\big(2\pi,\; t + \frac{2\pi}{T_{\text{dur}}} s_{\text{speed}} \Delta t\big)`$, where $`T_{\text{dur}} \in [5, 180]\text{ s}`$.
 2. Only the newly uncovered backbone indices $`i \in \left[\max(1, \text{inkLastDrawnIdx} + 1),\; \min\!\left(N_{\text{curve}} - 1,\, \left\lceil \frac{t_{\text{next}}}{2\pi}(N_{\text{curve}} - 1) \right\rceil\right)\right]`$ are stroked onto `inkCanvas` (typically 2–12 segments per frame at 60 FPS, costing $`< 0.1\text{ ms}`$).
 3. In **True-Color** mode, RGB values are quantized to 8-step bitmask buckets (`r & 248`, `g & 248`, `b & 248`) to batch contiguous segments into minimal `ctx.stroke()` flushes.
-4. The live drawn-point counter advances smoothly as $`\min\!\big(N_{\text{custom}},\, \operatorname{round}\!\big(\frac{t_{\text{next}}}{2\pi} N_{\text{custom}}\big)\big)`$.
+4. The live drawn-point counter advances smoothly as $`\min\!\big(N_{\text{custom}},\, \mathrm{round}\!\big(\frac{t_{\text{next}}}{2\pi} N_{\text{custom}}\big)\big)`$.
 
 ### 6.2 Strictly Pen-Synchronized Graphite Reveal (`revealCanvas` + `compCanvas`)
 
