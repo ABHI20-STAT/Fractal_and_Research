@@ -118,7 +118,7 @@ $$
 \operatorname{MSE}(\mathcal{S}) = \frac{1}{N} \sum_{n=0}^{N-1} \left|z_n - z_{\mathcal{S}}(t_n)\right|^2 = \sum_{k \notin \mathcal{S}} |c_k|^2 = \sum_{k \notin \mathcal{S}} r_k^2.
 $$
 
-Therefore, $`\operatorname{MSE}(\mathcal{S})`$ is minimized by choosing $`\mathcal{S} = \{\pi(1), \dots, \pi(K)\}`$, where the permutation $`\pi : \{1, \dots, N\} \to \{0, \dots, N-1\}`$ sorts harmonics in descending order of amplitude $`r_{\pi(1)} \ge r_{\pi(2)} \ge \dots \ge r_{\pi(N)}`$. This is why `computeDFT()` sorts `specOrder` by `specAmp[b] - specAmp[a]` before constructing the epicycle chain.
+Therefore, $\operatorname{MSE}(\mathcal{S})$ is minimized by choosing $\mathcal{S} = \{\pi(1), \dots, \pi(K)\}$, where the permutation $\pi : \{1, \dots, N\} \to \{0, \dots, N-1\}$ sorts harmonics in descending order of amplitude $r_{\pi(1)} \ge r_{\pi(2)} \ge \dots \ge r_{\pi(N)}$. This is why `computeDFT()` sorts `specOrder` by `specAmp[b] - specAmp[a]` before constructing the epicycle chain.
 
 ### 1.5 Geometric Epicycle Chain & Exact Residual Closing Vector
 
@@ -134,7 +134,7 @@ $$
 P_0(t) = 0, \qquad P_j(t) = P_{j-1}(t) + r_{\pi(j)} e^{i\left(\omega_{\pi(j)} t + \phi_{\pi(j)}\right)}, \qquad j = 1, 2, \dots, K_{\text{vis}}.
 $$
 
-Because harmonics with rank $`j > 180`$ have sub-pixel radii individually ($`r_{\pi(j)} \cdot s < 0.3\text{ px}`$, where $`s`$ is the viewport scale factor) yet sum coherently to sharp features (irises, eyelashes, teeth), `evaluateEpicycles()` appends a single **exact residual closing vector** whenever $`|\Delta(t)| > 10^{-4}`$:
+Because harmonics with rank $j > 180$ have sub-pixel radii individually ($`r_{\pi(j)} \cdot s < 0.3\text{ px}`$, where $`s`$ is the viewport scale factor) yet sum coherently to sharp features (irises, eyelashes, teeth), `evaluateEpicycles()` appends a single **exact residual closing vector** whenever $`|\Delta(t)| > 10^{-4}`$:
 
 $$
 \Delta(t) = z_{\text{exact}}(t) - P_{K_{\text{vis}}}(t), \qquad P_{K_{\text{vis}}+1}(t) = P_{K_{\text{vis}}}(t) + \Delta(t) = z_{\text{exact}}(t).
@@ -192,7 +192,7 @@ Output: In-place unnormalized DFT coefficients X[0..N-1]
 
 ### 2.2 Bluestein's Chirp-Z Algorithm (`computeBluestein`) for Arbitrary $`N`$
 
-When a user enters a custom non-power-of-two sample count $`N`$ (e.g., $`N = 300`$ or $`N = 1{,}500`$), the studio invokes **Bluestein's algorithm**. Substituting the algebraic identity $`-2nk = (k - n)^2 - n^2 - k^2`$ into the DFT exponent gives:
+When a user enters a custom non-power-of-two sample count $N$ (e.g., $`N = 300`$ or $`N = 1{,}500`$), the studio invokes **Bluestein's algorithm**. Substituting the algebraic identity $`-2nk = (k - n)^2 - n^2 - k^2`$ into the DFT exponent gives:
 
 $$
 X_k = \sum_{n=0}^{N-1} z_n e^{-i \frac{\pi}{N}(2nk)} = e^{-i \frac{\pi}{N} k^2} \sum_{n=0}^{N-1} \underbrace{\left(z_n e^{-i \frac{\pi}{N} n^2}\right)}_{a_n} \underbrace{e^{+i \frac{\pi}{N}(k - n)^2}}_{b_{k-n}}.
