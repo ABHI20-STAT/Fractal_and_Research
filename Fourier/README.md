@@ -196,7 +196,7 @@ Output: In-place unnormalized DFT coefficients X[0..N-1]
          w <- w * wStep
 ```
 
-**Inverse FFT Identity (`computeIFFT`).** Since $`\frac{1}{N}\overline{\operatorname{DFT}(\overline{\mathbf{X}})}_n = \frac{1}{N}\sum_{k=0}^{N-1} X_k e^{+i \frac{2\pi}{N} kn} = z_n`$, the inverse transform reuses `computeFFT` identically by negating `im`, invoking `computeFFT`, negating `im` again, and dividing both arrays by $`N`$.
+**Inverse FFT Identity (`computeIFFT`).** Since $`\frac{1}{N}\overline{\mathrm{DFT}(\overline{\mathbf{X}})}_n = \frac{1}{N}\sum_{k=0}^{N-1} X_k e^{+i \frac{2\pi}{N} kn} = z_n`$, the inverse transform reuses `computeFFT` identically by negating `im`, invoking `computeFFT`, negating `im` again, and dividing both arrays by $`N`$.
 
 ### 2.2 Bluestein's Chirp-Z Algorithm (`computeBluestein`) for Arbitrary $`N`$
 
