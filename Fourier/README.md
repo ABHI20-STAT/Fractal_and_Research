@@ -329,9 +329,9 @@ Single-pass Color Dodge sketches frequently wash out skin midtones to flat white
 
 3. **Dual-Scale Color Dodge & Velvety Gamma Tone Multiplication:** With inverted luminance $`I_{\text{inv}} = 255 - \tilde{L}`$, fine blur $`B_{\text{fine}}`$ with $`r_{\text{fine}} = \max(4,\, \mathrm{round}(0.011 \min(W, H)))`$, wide sculptural blur $`B_{\text{wide}}`$ with $`r_{\text{wide}} = \max(14,\, \mathrm{round}(0.042 \min(W, H)))`$, and lightly smoothed tone $`L_{\text{soft}}`$ with $`r = 2`$:
 
-   $$
-   D_{\text{fine}} = \min\!\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{fine}})}\right), \qquad D_{\text{wide}} = \min\!\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{wide}})}\right),
-   $$
+$$
+D_{\text{fine}} = \min\!\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{fine}})}\right), \qquad D_{\text{wide}} = \min\!\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{wide}})}\right),
+$$
 
 $$
 T = 255 \left(\frac{L_{\text{soft}}}{255}\right)^{0.58}, \qquad v_0 = \left[\left(\frac{0.52 D_{\text{fine}} + 0.48 D_{\text{wide}}}{255}\right)\!\left(0.36 + 0.64 \frac{T}{255}\right)\right]^{1.28}.
@@ -400,11 +400,11 @@ $$
 \mathrm{Score}(C) = |C|^{1.18} \cdot \left(\frac{1}{|C|} \sum_{p \in C} E(p)\right)^{0.75} \cdot w_{\text{focus}}(\bar{x}, \bar{y}),
 $$
 
-where in **Portrait** mode 
+where in **Portrait** mode
 
 $$
-`w_{\text{focus}}(\bar{x}, \bar{y}) = 0.14 + 0.86 \exp\!\left(-1.15\left[\frac{(\bar{x}/W - 0.50)^2}{0.14} + \frac{(\bar{y}/H - 0.48)^2}{0.18}\right]\right)`
-$$ 
+w_{\text{focus}}(\bar{x}, \bar{y}) = 0.14 + 0.86 \exp\!\left(-1.15\left[\frac{(\bar{x}/W - 0.50)^2}{0.14} + \frac{(\bar{y}/H - 0.48)^2}{0.18}\right]\right)
+$$
 
 suppresses outdoor background clutter (leaves, fences) while preserving facial anatomy.
 
