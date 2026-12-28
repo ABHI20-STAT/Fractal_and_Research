@@ -330,7 +330,7 @@ $$
 3. **Dual-Scale Color Dodge & Velvety Gamma Tone Multiplication:** With inverted luminance $`I_{\text{inv}} = 255 - \tilde{L}`$, fine blur $`B_{\text{fine}}`$ with $`r_{\text{fine}} = \max(4,\, \mathrm{round}(0.011 \min(W, H)))`$, wide sculptural blur $`B_{\text{wide}}`$ with $`r_{\text{wide}} = \max(14,\, \mathrm{round}(0.042 \min(W, H)))`$, and lightly smoothed tone $`L_{\text{soft}}`$ with $`r = 2`$:
 
 $$
-D_{\text{fine}} = \min\!\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{fine}})}\right), \qquad D_{\text{wide}} = \min\!\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{wide}})}\right),
+D_{\text{fine}} = \min\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{fine}})}\right), \qquad D_{\text{wide}} = \min\left(255,\, \frac{256\tilde{L}}{\max(1,\, 256 - B_{\text{wide}})}\right),
 $$
 
 $$
