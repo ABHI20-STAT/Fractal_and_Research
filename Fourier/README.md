@@ -223,7 +223,7 @@ e^{+i \frac{\pi}{N} (M - n)^2}, & M - N < n < M, \\
 \end{cases}
 $$
 
-the circular convolution $`(\tilde{a} \circledast \tilde{b})_k = \operatorname{IFFT}_M\!\big(\operatorname{FFT}_M(\tilde{a}) \odot \operatorname{FFT}_M(\tilde{b})\big)_k`$ coincides identically with $`\sum_{n=0}^{N-1} a_n b_{k-n}`$ for all $`0 \le k < N`$. Multiplying by $`e^{-i \frac{\pi}{N} k^2}`$ evaluates the exact DFT in $`O(N \log N)`$ time for *any* integer $`N \ge 2`$.
+the circular convolution $`(\tilde{a} \circledast \tilde{b})_k = \mathrm{IFFT}_M\!\big(\mathrm{FFT}_M(\tilde{a}) \odot \mathrm{FFT}_M(\tilde{b})\big)_k`$ coincides identically with $`\sum_{n=0}^{N-1} a_n b_{k-n}`$ for all $`0 \le k < N`$. Multiplying by $`e^{-i \frac{\pi}{N} k^2}`$ evaluates the exact DFT in $`O(N \log N)`$ time for *any* integer $`N \ge 2`$.
 
 ---
 
