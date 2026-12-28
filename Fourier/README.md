@@ -434,7 +434,7 @@ $$
 s_{k+1} = (1664525\, s_k + 1013904223) \bmod 2^{32}, \qquad s_0 = 1337, \qquad j = s_{k+1} \bmod (i + 1).
 $$
 
-At animation progress $`p \in [0, 1]`$, the studio deposits $`m(p) = \operatorname{round}\!\big(p^{0.85} M_{\text{px}}\big)`$ exact $`1 \times 1\text{ px}`$ real RGB pixels directly into an offscreen `ImageData` buffer (`dottedCanvas`), achieving zero-grain photographic clarity at 60 FPS.
+At animation progress $`p \in [0, 1]`$, the studio deposits $`m(p) = \mathrm{round}\!\big(p^{0.85} M_{\text{px}}\big)`$ exact $`1 \times 1\text{ px}`$ real RGB pixels directly into an offscreen `ImageData` buffer (`dottedCanvas`), achieving zero-grain photographic clarity at 60 FPS.
 
 ### 5.2 Damped Spring-Swirl Particle ODE & Cursor Repulsion
 
